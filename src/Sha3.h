@@ -14,7 +14,7 @@
 
 #define SHA3_DSBYTE     0x06 /* domain separation for SHA3 */
 
-#define ROL64(x, n) (((x) << ((n) & 63)) | ((x) >> (64 - ((n) & 63))))
+#define ROL64(x, n) (((x) << ((n) & 63)) | ((x) >> ((64 - (n)) & 63)))
 
 template <SIZE_T RATE, SIZE_T OUTLEN>
 class CSha3base

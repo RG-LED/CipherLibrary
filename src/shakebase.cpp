@@ -10,7 +10,7 @@
 #include "shakebase.h"
 #include "secure.h"
 
-#define ROL64(x, n) (((x) << ((n) & 63)) | ((x) >> (64 - ((n) & 63))))
+#define ROL64(x, n) (((x) << ((n) & 63)) | ((x) >> ((64 - (n)) & 63)))
 
 /* ======== load/store little-endian ======== */
 UINT64 CShakeBase::Load64le(const UINT8 *p)
@@ -100,6 +100,7 @@ VOID CShakeBase::Keccakf1600()
         }
         m_A[0] ^= KECCAKF_ROUND_CONST[round];
     }
+    m_squeezePos = 0;
 
     secure_zero(bc, sizeof(bc));
 }
@@ -206,20 +207,21 @@ VOID CShakeBase::Squeeze(UINT8 * out, SIZE_T outlen)
 {
     while ( outlen )
     {
+        if ( m_squeezePos >= m_rate )
+        {
+            Keccakf1600();
+        }
         UINT8 buf[MAX_SHAKE_RATE];
         for ( SIZE_T i = 0; i < m_rate / 8; i++ )
         {
             Store64le(buf + 8 * i, m_A[i]);
         }
-        SIZE_T take = (outlen < m_rate) ? outlen : m_rate;
-        memcpy(out, buf, take);
+        SIZE_T rest = m_rate - m_squeezePos;
+        SIZE_T take = (outlen < rest) ? outlen : rest;
+        memcpy(out, buf + m_squeezePos, take);
         out += take;
         outlen -= take;
-        if (outlen == 0)
-        {
-            break;
-        }
-        Keccakf1600();
+        m_squeezePos += take;
     }
 }
 

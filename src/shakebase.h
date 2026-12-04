@@ -37,6 +37,7 @@ protected:
     UINT8  m_Q[MAX_SHAKE_RATE]; /* partial block buffer (rate bytes) */
     SIZE_T m_Qlen;              /* buffered bytes */
     SIZE_T m_rate;
+    SIZE_T m_squeezePos;
 
     static UINT64 Load64le(const UINT8 * p);
     static VOID Store64le(UINT8 * p, UINT64 v);
