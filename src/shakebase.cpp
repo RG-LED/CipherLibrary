@@ -212,12 +212,12 @@ VOID CShakeBase::Squeeze(UINT8 * out, SIZE_T outlen)
             Keccakf1600();
         }
         UINT8 buf[MAX_SHAKE_RATE];
-        for ( SIZE_T i = 0; i < m_rate / 8; i++ )
+        SIZE_T rest = m_rate - m_squeezePos;
+        SIZE_T take = (outlen < rest) ? outlen : rest;
+        for ( SIZE_T i = m_squeezePos / 8; i < (m_squeezePos + take + 7) / 8; i++ )
         {
             Store64le(buf + 8 * i, m_A[i]);
         }
-        SIZE_T rest = m_rate - m_squeezePos;
-        SIZE_T take = (outlen < rest) ? outlen : rest;
         memcpy(out, buf + m_squeezePos, take);
         out += take;
         outlen -= take;

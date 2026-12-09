@@ -23,8 +23,8 @@ public:
     CSha3base() { Initialize(); }
     ~CSha3base() { Initialize(); }
 
-    VOID GetHash(VOID * out, const VOID * in, SIZE_T inlen)
-    { Initialize(); Update(in, inlen); GetHash(out); }
+    VOID GetHash(UINT8 * out, const UINT8 * in, SIZE_T inlen)
+    { Initialize(); Update(in, inlen); Finish(out); }
 
     VOID Initialize() { secure_zero(m_A, sizeof(m_A)); secure_zero(m_Q, sizeof(m_Q)); m_Qlen = 0; }
     VOID Finish(UINT8 * out) { Finalize(); Squeeze(out, OUTLEN); }
