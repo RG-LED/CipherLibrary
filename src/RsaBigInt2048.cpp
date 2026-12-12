@@ -10,7 +10,7 @@
 #include "RsaBigInt2048.h"
 #include "secure.h"
 
-#define NON_ZERO_MASK(n)    ((UINT32)(((INT32)(n) | -(INT32)(n)) >> 31))
+#define NON_ZERO_MASK   NON_ZERO_MASK32
 
 // ---- calculate n0' from inverse (mod 2^32) ----
 CRsaBigInt2048::BASE_TYPE CRsaBigInt2048::CalcN0Prime(CRsaBigInt2048::BASE_TYPE n0)

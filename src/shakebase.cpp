@@ -122,6 +122,7 @@ VOID CShakeBase::Clear()
     secure_zero(m_A, sizeof(m_A));
     secure_zero(m_Q, sizeof(m_Q));
     m_Qlen = 0;
+    m_squeezePos = 0;
 }
 
 VOID CShakeBase::Absorb(const UINT8 * in, SIZE_T inlen)

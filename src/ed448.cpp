@@ -42,7 +42,7 @@ VOID Point448::cmux(const Point448 & other, UINT32 mask)
     t.cmux(other.t, mask);
 }
 
-#define NON_ZERO_MASK(n)    ((UINT32)(((INT32)(n) | -(INT32)(n)) >> 31))
+#define NON_ZERO_MASK   NON_ZERO_MASK32
 #define IDENTITY    (*(Point448 *)&_IDENTITY)
 
 static const struct {

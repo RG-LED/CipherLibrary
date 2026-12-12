@@ -169,9 +169,10 @@ protected:
 
     VOID Squeeze(UINT8 * out, SIZE_T outlen)
     {
+        UINT8 buf[RATE];
+
         while ( outlen )
         {
-            UINT8 buf[RATE];
             for ( SIZE_T i = 0; i < RATE / 8; i++ )
             {
                 Store64le(buf + 8 * i, m_A[i]);
@@ -186,6 +187,7 @@ protected:
             }
             Keccakf1600();
         }
+        secure_zero(buf, sizeof(buf));
     }
 
     UINT64 m_A[25];         /* 1600-bit state */
