@@ -188,14 +188,17 @@ VOID CMlKem1024::KPkeKeyGen(UINT8 ek[1568], UINT8 dk[1536], const UINT8 d[32])
     secure_zero(&tmp2, sizeof(tmp2));
 }
 
-VOID CMlKem1024::Encrypt(UINT8 c[1568], const UINT8 ek[1568], const UINT8 m[32], const UINT8 r[32])
+BOOL CMlKem1024::Encrypt(UINT8 c[1568], const UINT8 ek[1568], const UINT8 m[32], const UINT8 r[32])
 {
     PolyVec t;
 
-    ByteDecode12(t.vec[0], ek);
-    ByteDecode12(t.vec[1], ek + 384);
-    ByteDecode12(t.vec[2], ek + 384 * 2);
-    ByteDecode12(t.vec[3], ek + 384 * 3);
+    if ( !ByteDecode12(t.vec[0], ek) |
+         !ByteDecode12(t.vec[1], ek + 384) |
+         !ByteDecode12(t.vec[2], ek + 384 * 2) |
+         !ByteDecode12(t.vec[3], ek + 384 * 3) )
+    {
+        return FALSE;
+    }
 
     UINT8 rho[32];
 
@@ -276,10 +279,25 @@ VOID CMlKem1024::Encrypt(UINT8 c[1568], const UINT8 ek[1568], const UINT8 m[32],
     secure_zero(&e2, sizeof(e2));
     secure_zero(&t1, sizeof(t1));
     secure_zero(&t2, sizeof(t2));
+    secure_zero(&u, sizeof(u));
+
+    return TRUE;
 }
 
-VOID CMlKem1024::Decrypt(UINT8 m[32], const UINT8 dk[1536], const UINT8 c[1568])
+BOOL CMlKem1024::Decrypt(UINT8 m[32], const UINT8 dk[1536], const UINT8 c[1568])
 {
+    PolyVec s;
+
+    if ( !ByteDecode12(s.vec[0], dk) ||
+         !ByteDecode12(s.vec[1], dk + 384) ||
+         !ByteDecode12(s.vec[2], dk + 384 * 2) ||
+         !ByteDecode12(s.vec[3], dk + 384 * 3) )
+    {
+        secure_zero(&s, sizeof(s));
+        secure_zero(m, 32);
+        return FALSE;
+    }
+
     PolyVec u;
     Poly v;
     Poly t1;
@@ -295,13 +313,6 @@ VOID CMlKem1024::Decrypt(UINT8 m[32], const UINT8 dk[1536], const UINT8 c[1568])
     Decompress11(u.vec[3], t1);
     ByteDecode5(t1, c + 352 * 4);
     Decompress5(v, t1);
-
-    PolyVec s;
-
-    ByteDecode12(s.vec[0], dk);
-    ByteDecode12(s.vec[1], dk + 384);
-    ByteDecode12(s.vec[2], dk + 384 * 2);
-    ByteDecode12(s.vec[3], dk + 384 * 3);
 
     PolyNTT(u.vec[0], u.vec[0]);
     PolyNTT(u.vec[1], u.vec[1]);
@@ -325,6 +336,8 @@ VOID CMlKem1024::Decrypt(UINT8 m[32], const UINT8 dk[1536], const UINT8 c[1568])
     secure_zero(&s, sizeof(s));
     secure_zero(&t1, sizeof(t1));
     secure_zero(&t2, sizeof(t2));
+
+    return TRUE;
 }
 
 VOID CMlKem1024::KeyGen(UINT8 ek[1568], UINT8 dk[3168], const UINT8 d[32], const UINT8 z[32])
@@ -339,7 +352,7 @@ VOID CMlKem1024::KeyGen(UINT8 ek[1568], UINT8 dk[3168], const UINT8 d[32], const
     memcpy(dk + 384 * 4 + 1568 + 32, z, 32);
 }
 
-VOID CMlKem1024::Encaps(UINT8 c[1568], UINT8 k[32], const UINT8 ek[1568], const UINT8 m[32])
+BOOL CMlKem1024::Encaps(UINT8 c[1568], UINT8 k[32], const UINT8 ek[1568], const UINT8 m[32])
 {
     CSha3_256 sha256;
     UINT8 h1[32];
@@ -356,21 +369,46 @@ VOID CMlKem1024::Encaps(UINT8 c[1568], UINT8 k[32], const UINT8 ek[1568], const 
 
     memcpy(k, h2, 32);
 
-    Encrypt(c, ek, m, h2 + 32);
+    BOOL ok;
+    ok = Encrypt(c, ek, m, h2 + 32);
+    if ( !ok )
+    {
+        secure_zero(c, 1568);
+        secure_zero(k, 32);
+    }
 
     secure_zero(h1, sizeof(h1));
     secure_zero(h2, sizeof(h2));
     secure_zero(input, sizeof(input));
+
+    return ok;
 }
 
-VOID CMlKem1024::Decaps(UINT8 k[32], const UINT8 dk[3168], const UINT8 c[1568])
+BOOL CMlKem1024::Decaps(UINT8 k[32], const UINT8 dk[3168], const UINT8 c[1568])
 {
     const UINT8 * ek  = dk + 384 * 4;
     const UINT8 * h   = dk + 384 * 4 + 1568;
     const UINT8 * z   = dk + 384 * 4 + 1568 + 32;
 
+    UINT8 hash[32];
+    CSha3_256 sha256;
+    BOOL ok;
+    sha256.GetHash(hash, ek, 1568);
+    ok = secure_equal(hash, h, sizeof(hash));
+    secure_zero(hash, sizeof(hash));
+    if (!ok)
+    {
+        secure_zero(k, 32);
+        return FALSE;
+    }
+
     UINT8 m[32];
-    Decrypt(m, dk, c);
+    if ( !Decrypt(m, dk, c) )
+    {
+        secure_zero(m, sizeof(m));
+        secure_zero(k, 32);
+        return FALSE;
+    }
 
     UINT8 input[64];
     memcpy(input, m, 32);
@@ -381,7 +419,14 @@ VOID CMlKem1024::Decaps(UINT8 k[32], const UINT8 dk[3168], const UINT8 c[1568])
     sha512.GetHash(g, input, 64);
 
     UINT8 c2[1568];
-    Encrypt(c2, ek, m, g + 32);
+    if ( !Encrypt(c2, ek, m, g + 32) )
+    {
+        secure_zero(m, sizeof(m));
+        secure_zero(input, sizeof(input));
+        secure_zero(g, sizeof(g));
+        secure_zero(k, 32);
+        return FALSE;
+    }
 
     UINT8 input2[1568 + 32];
     memcpy(input2, z, 32);
@@ -391,7 +436,7 @@ VOID CMlKem1024::Decaps(UINT8 k[32], const UINT8 dk[3168], const UINT8 c[1568])
     UINT8 kbar[32];
     shake.Shake256(kbar, 32, input2, sizeof(input2));
 
-    UINT32 ok = secure_equal(c2, c, sizeof(c2));
+    ok = secure_equal(c2, c, sizeof(c2));
     UINT8 mask = (UINT8)NON_ZERO_MASK32(ok);
     for ( INT32 i = 0; i < 32; i++ )
     {
@@ -403,5 +448,33 @@ VOID CMlKem1024::Decaps(UINT8 k[32], const UINT8 dk[3168], const UINT8 c[1568])
     secure_zero(g, sizeof(g));
     secure_zero(input2, sizeof(input2));
     secure_zero(kbar, sizeof(kbar));
+
+    return TRUE;
+}
+
+BOOL CMlKem1024::IsValidPublicKey(const UINT8 ek[1568])
+{
+    return IsValidPoly12(ek, 4);
+}
+
+BOOL CMlKem1024::IsValidPrivateKey(const UINT8 dk[3168])
+{
+    const UINT8 * ek = dk + 384 * 4;
+    const UINT8 * h  = dk + 384 * 4 + 1568;
+
+    if ( !IsValidPoly12(dk, 4) ||
+         !IsValidPoly12(ek, 4) )
+    {
+        return FALSE;
+    }
+
+    UINT8 hash[32];
+    CSha3_256 sha256;
+    sha256.GetHash(hash, ek, 1568);
+    BOOL ok = secure_equal(hash, h, 32);
+
+    secure_zero(hash, sizeof(hash));
+
+    return ok;
 }
 

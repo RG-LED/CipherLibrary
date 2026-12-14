@@ -36,7 +36,7 @@ protected:
     static VOID SamplePolyEta2(Poly & a, const UINT8 sigma[32], INT32 n);
 
     static VOID ByteEncode12(UINT8 out[384], const Poly & a);
-    static VOID ByteDecode12(Poly & a, const UINT8 in[384]);
+    static BOOL ByteDecode12(Poly & a, const UINT8 in[384]);
     static VOID ByteEncode10(UINT8 out[320], const Poly & a);
     static VOID ByteDecode10(Poly & a, const UINT8 in[320]);
     static VOID ByteEncode4(UINT8 out[128], const Poly & a);
@@ -49,6 +49,8 @@ protected:
 
     static VOID MessageToPoly(Poly & a, const UINT8 m[32]);
     static VOID PolyToMessage(UINT8 m[32], const Poly & a);
+
+    static BOOL IsValidPoly12(const UINT8 poly[], INT32 num);
 };
 
 #endif // _MLKEMBASE_H_

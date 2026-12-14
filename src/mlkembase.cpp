@@ -158,7 +158,7 @@ VOID CMlKemBase::PolyInvNTT(Poly & r, const Poly & a)
     }
 
     // invert of 128 = 3303 (mod 3329)
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         r.coeffs[i] = ModQ((INT32)r.coeffs[i] * 3303);
     }
@@ -267,13 +267,10 @@ VOID CMlKemBase::SamplePolyEta3(Poly & a, const UINT8 sigma[32], INT32 n)
     memcpy(seed, sigma, 32);
     seed[32] = (UINT8)n;
 
-    CShake256 shake;
-    shake.Clear();
-    shake.Absorb(seed, sizeof(seed));
-    shake.Finish();
-
     UINT8 buf[192];
-    shake.Squeeze(buf, sizeof(buf));
+    CShake256 shake;
+    shake.Shake256(buf, sizeof(buf), seed, sizeof(seed));
+
     SamplePolyCBD3(a, buf);
 
     secure_zero(seed, sizeof(seed));
@@ -286,13 +283,10 @@ VOID CMlKemBase::SamplePolyEta2(Poly & a, const UINT8 sigma[32], INT32 n)
     memcpy(seed, sigma, 32);
     seed[32] = (UINT8)n;
 
-    CShake256 shake;
-    shake.Clear();
-    shake.Absorb(seed, sizeof(seed));
-    shake.Finish();
-
     UINT8 buf[128];
-    shake.Squeeze(buf, sizeof(buf));
+    CShake256 shake;
+    shake.Shake256(buf, sizeof(buf), seed, sizeof(seed));
+
     SamplePolyCBD2(a, buf);
 
     secure_zero(seed, sizeof(seed));
@@ -312,8 +306,9 @@ VOID CMlKemBase::ByteEncode12(UINT8 out[384], const Poly & a)
     }
 }
 
-VOID CMlKemBase::ByteDecode12(Poly & a, const UINT8 in[384])
+BOOL CMlKemBase::ByteDecode12(Poly & a, const UINT8 in[384])
 {
+    BOOL ng = FALSE;
     for ( INT32 i = 0; i < 128; i++ )
     {
         UINT16 x = (in[i * 3    ]     ) | ((UINT16)(in[i * 3 + 1] & 0x0f) << 8);
@@ -321,7 +316,9 @@ VOID CMlKemBase::ByteDecode12(Poly & a, const UINT8 in[384])
 
         a.coeffs[i * 2    ] = (INT16)x;
         a.coeffs[i * 2 + 1] = (INT16)y;
+        ng |= (x >= 3329) | (y >= 3329);
     }
+    return !ng;
 }
 
 VOID CMlKemBase::ByteEncode10(UINT8 out[320], const Poly & a)
@@ -371,7 +368,7 @@ VOID CMlKemBase::ByteDecode4(Poly & a, const UINT8 in[128])
 
 VOID CMlKemBase::Compress10(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = ((((UINT32)a.coeffs[i] << 11) + 3329) / (2 * 3329)) & 0x03ff;
     }
@@ -379,7 +376,7 @@ VOID CMlKemBase::Compress10(Poly & c, const Poly & a)
 
 VOID CMlKemBase::Decompress10(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = (INT16)((3329U * a.coeffs[i] + 0x0200) >> 10);
     }
@@ -387,7 +384,7 @@ VOID CMlKemBase::Decompress10(Poly & c, const Poly & a)
 
 VOID CMlKemBase::Compress4(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = ((((UINT32)a.coeffs[i] << 5) + 3329) / (2 * 3329)) & 0x000f;
     }
@@ -395,7 +392,7 @@ VOID CMlKemBase::Compress4(Poly & c, const Poly & a)
 
 VOID CMlKemBase::Decompress4(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = (INT16)((3329U * a.coeffs[i] + 0x0008) >> 4);
     }
@@ -422,5 +419,23 @@ VOID CMlKemBase::PolyToMessage(UINT8 m[32], const Poly & a)
         }
         m[i] = sum;
     }
+}
+
+BOOL CMlKemBase::IsValidPoly12(const UINT8 poly[], INT32 num)
+{
+    for ( INT32 i = 0; i < num; i++ )
+    {
+        const UINT8 * p = &poly[i * 384];
+        for ( INT32 j = 0; j < 128; j++ )
+        {
+            if ( ((UINT16)p[j * 3] | ((UINT16)(p[j * 3 + 1] & 0x0f) << 8)) >= 3329 ||
+                 (((UINT16)p[j * 3 + 1] >> 4) | ((UINT16)p[j * 3 + 2] << 4)) >= 3329 )
+            {
+                return FALSE;
+            }
+        }
+
+    }
+    return TRUE;
 }
 

@@ -16,8 +16,11 @@ class CMlKem1024 : public CMlKemBase
 {
 public:
     static VOID KeyGen(UINT8 ek[1568], UINT8 dk[3168], const UINT8 d[32], const UINT8 z[32]);
-    static VOID Encaps(UINT8 c[1568], UINT8 k[32], const UINT8 ek[1568], const UINT8 m[32]);
-    static VOID Decaps(UINT8 k[32], const UINT8 dk[3168], const UINT8 c[1568]);
+    static BOOL Encaps(UINT8 c[1568], UINT8 k[32], const UINT8 ek[1568], const UINT8 m[32]);
+    static BOOL Decaps(UINT8 k[32], const UINT8 dk[3168], const UINT8 c[1568]);
+
+    static BOOL IsValidPublicKey(const UINT8 ek[1568]);
+    static BOOL IsValidPrivateKey(const UINT8 dk[3168]);
 
 private:
     struct PolyVec {
@@ -38,8 +41,8 @@ private:
     static VOID Decompress5(Poly & c, const Poly & a);
 
     static VOID KPkeKeyGen(UINT8 ek[1568], UINT8 dk[1536], const UINT8 d[32]);
-    static VOID Encrypt(UINT8 c[1568], const UINT8 ek[1568], const UINT8 m[32], const UINT8 r[32]);
-    static VOID Decrypt(UINT8 m[32], const UINT8 dk[1536], const UINT8 c[1568]);
+    static BOOL Encrypt(UINT8 c[1568], const UINT8 ek[1568], const UINT8 m[32], const UINT8 r[32]);
+    static BOOL Decrypt(UINT8 m[32], const UINT8 dk[1536], const UINT8 c[1568]);
 };
 
 #endif // _MLKEM1024_H_
