@@ -482,7 +482,7 @@ ModL(*this, buf);
         INT32 take = (idx % 13) + 1;
 
         secure_zero(T, sizeof(T));
-        for (INT32 i = 0; i < 14; i++)
+        for ( INT32 i = 0; i < 14; i++ )
         {
             T[take + i] = m_Limbs[i];
         }

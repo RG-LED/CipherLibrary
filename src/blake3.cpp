@@ -77,7 +77,7 @@ VOID CBlake3::Compress(UINT32 out[16], const UINT32 cv[8], const UINT8 block[64]
                ((UINT32)block[i * 4 + 3] << 24);
     }
 
-    for (INT32 i = 0; i < 8; i++ )
+    for ( INT32 i = 0; i < 8; i++ )
     {
         v[i] = cv[i];
     }

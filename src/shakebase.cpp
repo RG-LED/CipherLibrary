@@ -16,7 +16,7 @@
 UINT64 CShakeBase::Load64le(const UINT8 *p)
 {
     UINT64 v = 0;
-    for (INT32 i = 0; i < 8; i++)
+    for ( INT32 i = 0; i < 8; i++ )
     {
         v |= (UINT64)p[i] << (8 * i);
     }
@@ -25,7 +25,7 @@ UINT64 CShakeBase::Load64le(const UINT8 *p)
 
 VOID CShakeBase::Store64le(UINT8 *p, UINT64 v)
 {
-    for (INT32 i = 0; i < 8; i++)
+    for ( INT32 i = 0; i < 8; i++ )
     {
         p[i] = (UINT8)(v >> (8 * i));
     }
@@ -206,13 +206,14 @@ VOID CShakeBase::Finish()
 
 VOID CShakeBase::Squeeze(UINT8 * out, SIZE_T outlen)
 {
+    UINT8 buf[MAX_SHAKE_RATE];
+
     while ( outlen )
     {
         if ( m_squeezePos >= m_rate )
         {
             Keccakf1600();
         }
-        UINT8 buf[MAX_SHAKE_RATE];
         SIZE_T rest = m_rate - m_squeezePos;
         SIZE_T take = (outlen < rest) ? outlen : rest;
         for ( SIZE_T i = m_squeezePos / 8; i < (m_squeezePos + take + 7) / 8; i++ )
@@ -224,6 +225,8 @@ VOID CShakeBase::Squeeze(UINT8 * out, SIZE_T outlen)
         outlen -= take;
         m_squeezePos += take;
     }
+
+    secure_zero(buf, sizeof(buf));
 }
 
 /* one-shot helper */

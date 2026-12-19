@@ -21,7 +21,7 @@
 
 /* ========================================================================== */
 /**
- * SHA-385/512 hash base class
+ * SHA-384/512 hash base class
  */
 /* ========================================================================== */
 
@@ -149,7 +149,7 @@ VOID CSha512Base::Update(const UINT8 * data, SIZE_T len)
 {
     m_Len += len;
 
-    if ( m_BufLen + len < SHA512_BUFFER_SIZE )
+    if ( len < SHA512_BUFFER_SIZE - m_BufLen )
     {
         memcpy(&m_Buffer[m_BufLen], data, len);
         m_BufLen += len;

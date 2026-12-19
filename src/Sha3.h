@@ -197,7 +197,7 @@ protected:
     static UINT64 Load64le(const UINT8 * p)
     {
         UINT64 v = 0;
-        for (INT32 i = 0; i < 8; i++)
+        for ( INT32 i = 0; i < 8; i++ )
         {
             v |= (UINT64)p[i] << (8 * i);
         }
@@ -206,7 +206,7 @@ protected:
 
     static VOID Store64le(UINT8 * p, UINT64 v)
     {
-        for (INT32 i = 0; i < 8; i++)
+        for ( INT32 i = 0; i < 8; i++ )
         {
             p[i] = (UINT8)(v >> (8 * i));
         }
