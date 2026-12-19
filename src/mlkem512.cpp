@@ -26,13 +26,11 @@ VOID CMlKem512::KPkeKeyGen(UINT8 ek[800], UINT8 dk[768], const UINT8 d[32])
     const UINT8 * rho = hash;
     const UINT8 * sigma = hash + 32;
 
-    PolyMatrix A;
-
     for ( INT32 i = 0; i < 2; i++ )
     {
         for ( INT32 j = 0; j < 2; j++ )
         {
-            SampleNTT(A.mat[i][j], rho, i, j);
+            SampleNTT(m_A.mat[i][j], rho, i, j);
         }
     }
 
@@ -58,8 +56,8 @@ VOID CMlKem512::KPkeKeyGen(UINT8 ek[800], UINT8 dk[768], const UINT8 d[32])
 
     for ( INT32 i = 0; i < 2; i++ )
     {
-        PolyBaseMul(tmp1, A.mat[i][0], s.vec[0]);
-        PolyBaseMul(tmp2, A.mat[i][1], s.vec[1]);
+        PolyBaseMul(tmp1, m_A.mat[i][0], s.vec[0]);
+        PolyBaseMul(tmp2, m_A.mat[i][1], s.vec[1]);
         PolyAdd(tmp1, tmp1, tmp2);
         PolyAdd(t.vec[i], tmp1, e.vec[i]);
     }
@@ -95,13 +93,11 @@ BOOL CMlKem512::Encrypt(UINT8 c[768], const UINT8 ek[800], const UINT8 m[32], co
 
     memcpy(rho, ek + 768, sizeof(rho));
 
-    PolyMatrix A;
-
     for ( INT32 i = 0; i < 2; i++ )
     {
         for ( INT32 j = 0; j < 2; j++ )
         {
-            SampleNTT(A.mat[i][j], rho, i, j);
+            SampleNTT(m_A.mat[i][j], rho, i, j);
         }
     }
 
@@ -129,8 +125,8 @@ BOOL CMlKem512::Encrypt(UINT8 c[768], const UINT8 ek[800], const UINT8 m[32], co
 
     for ( INT32 i = 0; i < 2; i++ )
     {
-        PolyBaseMul(t1, A.mat[0][i], y.vec[0]);
-        PolyBaseMul(t2, A.mat[1][i], y.vec[1]);
+        PolyBaseMul(t1, m_A.mat[0][i], y.vec[0]);
+        PolyBaseMul(t2, m_A.mat[1][i], y.vec[1]);
         PolyAdd(u.vec[i], t1, t2);
         PolyInvNTT(u.vec[i], u.vec[i]);
         PolyAdd(u.vec[i], u.vec[i], e1.vec[i]);

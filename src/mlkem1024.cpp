@@ -80,7 +80,7 @@ VOID CMlKem1024::ByteDecode5(Poly & a, const UINT8 in[160])
 
 VOID CMlKem1024::Compress11(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = ((((UINT32)a.coeffs[i] << 12) + 3329) / (2 * 3329)) & 0x07ff;
     }
@@ -88,7 +88,7 @@ VOID CMlKem1024::Compress11(Poly & c, const Poly & a)
 
 VOID CMlKem1024::Decompress11(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = (INT16)((3329U * a.coeffs[i] + 0x0400) >> 11);
     }
@@ -96,7 +96,7 @@ VOID CMlKem1024::Decompress11(Poly & c, const Poly & a)
 
 VOID CMlKem1024::Compress5(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = ((((UINT32)a.coeffs[i] << 6) + 3329) / (2 * 3329)) & 0x001f;
     }
@@ -104,7 +104,7 @@ VOID CMlKem1024::Compress5(Poly & c, const Poly & a)
 
 VOID CMlKem1024::Decompress5(Poly & c, const Poly & a)
 {
-    for (INT32 i = 0; i < 256; i++)
+    for ( INT32 i = 0; i < 256; i++ )
     {
         c.coeffs[i] = (INT16)((3329U * a.coeffs[i] + 0x0010) >> 5);
     }
@@ -125,13 +125,11 @@ VOID CMlKem1024::KPkeKeyGen(UINT8 ek[1568], UINT8 dk[1536], const UINT8 d[32])
     const UINT8 * rho = hash;
     const UINT8 * sigma = hash + 32;
 
-    PolyMatrix A;
-
     for ( INT32 i = 0; i < 4; i++ )
     {
         for ( INT32 j = 0; j < 4; j++ )
         {
-            SampleNTT(A.mat[i][j], rho, i, j);
+            SampleNTT(m_A.mat[i][j], rho, i, j);
         }
     }
 
@@ -157,12 +155,12 @@ VOID CMlKem1024::KPkeKeyGen(UINT8 ek[1568], UINT8 dk[1536], const UINT8 d[32])
 
     for ( INT32 i = 0; i < 4; i++ )
     {
-        PolyBaseMul(tmp1, A.mat[i][0], s.vec[0]);
-        PolyBaseMul(tmp2, A.mat[i][1], s.vec[1]);
+        PolyBaseMul(tmp1, m_A.mat[i][0], s.vec[0]);
+        PolyBaseMul(tmp2, m_A.mat[i][1], s.vec[1]);
         PolyAdd(tmp1, tmp1, tmp2);
-        PolyBaseMul(tmp2, A.mat[i][2], s.vec[2]);
+        PolyBaseMul(tmp2, m_A.mat[i][2], s.vec[2]);
         PolyAdd(tmp1, tmp1, tmp2);
-        PolyBaseMul(tmp2, A.mat[i][3], s.vec[3]);
+        PolyBaseMul(tmp2, m_A.mat[i][3], s.vec[3]);
         PolyAdd(tmp1, tmp1, tmp2);
         PolyAdd(t.vec[i], tmp1, e.vec[i]);
     }
@@ -204,13 +202,11 @@ BOOL CMlKem1024::Encrypt(UINT8 c[1568], const UINT8 ek[1568], const UINT8 m[32],
 
     memcpy(rho, ek + 384 * 4, sizeof(rho));
 
-    PolyMatrix A;
-
     for ( INT32 i = 0; i < 4; i++ )
     {
         for ( INT32 j = 0; j < 4; j++ )
         {
-            SampleNTT(A.mat[i][j], rho, i, j);
+            SampleNTT(m_A.mat[i][j], rho, i, j);
         }
     }
 
@@ -238,12 +234,12 @@ BOOL CMlKem1024::Encrypt(UINT8 c[1568], const UINT8 ek[1568], const UINT8 m[32],
 
     for ( INT32 i = 0; i < 4; i++ )
     {
-        PolyBaseMul(t1, A.mat[0][i], y.vec[0]);
-        PolyBaseMul(t2, A.mat[1][i], y.vec[1]);
+        PolyBaseMul(t1, m_A.mat[0][i], y.vec[0]);
+        PolyBaseMul(t2, m_A.mat[1][i], y.vec[1]);
         PolyAdd(t1, t1, t2);
-        PolyBaseMul(t2, A.mat[2][i], y.vec[2]);
+        PolyBaseMul(t2, m_A.mat[2][i], y.vec[2]);
         PolyAdd(t1, t1, t2);
-        PolyBaseMul(t2, A.mat[3][i], y.vec[3]);
+        PolyBaseMul(t2, m_A.mat[3][i], y.vec[3]);
         PolyAdd(t1, t1, t2);
         PolyInvNTT(u.vec[i], t1);
         PolyAdd(u.vec[i], u.vec[i], e1.vec[i]);

@@ -206,8 +206,6 @@ VOID CMlKemBase::SampleNTT(Poly & a, const UINT8 rho[32], INT32 i, INT32 j)
     seed[33] = (UINT8)i;
 
     CShake128 shake;
-
-    shake.Clear();
     shake.Absorb(seed, sizeof(seed));
     shake.Finish();
 
