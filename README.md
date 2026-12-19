@@ -52,6 +52,7 @@ If you found any bug or have any comment or request, please let me know.
 - KEM API
 - KMAC-128/256
 - MD5
+- ML-DSA-44/65/87
 - ML-KEM512/768/1024
 - PBKDF2
 - Poly1305
