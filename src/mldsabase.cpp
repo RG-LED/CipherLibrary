@@ -475,7 +475,7 @@ VOID CMlDsaBase::ByteDecodeT0(Poly & a, const UINT8 in[416])
     }
 }
 
-BOOL CMlDsaBase::AbsorbContext(CShake256 & shake, const UINT8 * ctx, SIZE_T ctxlen, CMlDsaBase::ML_DSA_HASH hash)
+BOOL CMlDsaBase::AbsorbContext(CShake256 & shake, const UINT8 * ctx, SIZE_T ctxlen, CMlDsaBase::MlDsaHash hash)
 {
     if ( ctxlen > 255 )
     {
@@ -516,7 +516,7 @@ BOOL CMlDsaBase::AbsorbContext(CShake256 & shake, const UINT8 * ctx, SIZE_T ctxl
 }
 
 
-BOOL CMlDsaBase::AbsorbMessage(CShake256 & shake, const UINT8 * msg, SIZE_T msglen, CMlDsaBase::ML_DSA_HASH hash)
+BOOL CMlDsaBase::AbsorbMessage(CShake256 & shake, const UINT8 * msg, SIZE_T msglen, CMlDsaBase::MlDsaHash hash)
 {
     UINT8 oid;
     UINT8 buf[64];

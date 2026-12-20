@@ -362,7 +362,7 @@ BOOL CMlDsa44::Sign(UINT8 sig[2420],
                     const UINT8 * msg,
                     SIZE_T msglen,
                     const UINT8 rnd[32],
-                    CMlDsa44::ML_DSA_HASH hash)
+                    CMlDsa44::MlDsaHash hash)
 {
     BOOL ret = TRUE;
     UINT8 rho[32];
@@ -584,7 +584,7 @@ BOOL CMlDsa44::Verify(
                     SIZE_T ctxlen,
                     const UINT8 * msg,
                     SIZE_T msglen,
-                    CMlDsa44::ML_DSA_HASH hash)
+                    CMlDsa44::MlDsaHash hash)
 {
     UINT8 ctilde[32];
     memcpy(ctilde, sig, 32);

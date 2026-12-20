@@ -30,7 +30,7 @@ public:
             const UINT8 * msg,
             SIZE_T msglen,
             const UINT8 rnd[32],
-            ML_DSA_HASH hash = Pure);
+            MlDsaHash hash = Pure);
     BOOL Verify(
             const UINT8 pk[1312],
             const UINT8 sig[2420],
@@ -38,7 +38,7 @@ public:
             SIZE_T ctxlen,
             const UINT8 * msg,
             SIZE_T msglen,
-            ML_DSA_HASH hash = Pure);
+            MlDsaHash hash = Pure);
 
 private:
     struct PolyVec {

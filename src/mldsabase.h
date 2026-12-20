@@ -16,7 +16,7 @@
 class CMlDsaBase
 {
 public:
-    enum ML_DSA_HASH
+    enum MlDsaHash
     {
         Pure = 0,
         SHA224,
@@ -63,8 +63,8 @@ protected:
     static VOID ByteEncodeT0(UINT8 out[416], const Poly & a);
     static VOID ByteDecodeT0(Poly & a, const UINT8 in[416]);
 
-    static BOOL AbsorbContext(CShake256 & shake, const UINT8 * ctx, SIZE_T ctxlen, ML_DSA_HASH hash);
-    static BOOL AbsorbMessage(CShake256 & shake, const UINT8 * msg, SIZE_T msglen, ML_DSA_HASH hash);
+    static BOOL AbsorbContext(CShake256 & shake, const UINT8 * ctx, SIZE_T ctxlen, MlDsaHash hash);
+    static BOOL AbsorbMessage(CShake256 & shake, const UINT8 * msg, SIZE_T msglen, MlDsaHash hash);
 
 };
 
