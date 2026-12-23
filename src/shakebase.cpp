@@ -10,6 +10,8 @@
 #include "shakebase.h"
 #include "secure.h"
 
+#define SPREAD_LOOP 0
+
 #define ROL64(x, n) (((x) << ((n) & 63)) | ((x) >> ((64 - (n)) & 63)))
 
 /* ======== load/store little-endian ======== */
@@ -50,6 +52,7 @@ VOID CShakeBase::Keccakf1600()
         0x0000000080000001ULL, 0x8000000080008008ULL
     };
 
+#if !SPREAD_LOOP
     static const INT32 keccakf_rotc[24] = {
          1,  3,  6, 10, 15, 21, 28, 36,
         45, 55,  2, 14, 27, 41, 56,  8,
@@ -60,6 +63,7 @@ VOID CShakeBase::Keccakf1600()
          8, 21, 24,  4, 15, 23, 19, 13,
         12,  2, 20, 14, 22,  9,  6,  1
     };
+#endif
 
     UINT64 bc[5];
 
@@ -77,6 +81,59 @@ VOID CShakeBase::Keccakf1600()
                 m_A[j + i] ^= d;
             }
         }
+
+#if SPREAD_LOOP
+        UINT64 t1;
+        UINT64 t2;
+        t1 = m_A[10];
+        m_A[10] = ROL64(m_A[1], 1);
+        t2 = m_A[7];
+        m_A[7] = ROL64(t1, 3);
+        t1 = m_A[11];
+        m_A[11] = ROL64(t2, 6);
+        t2 = m_A[17];
+        m_A[17] = ROL64(t1, 10);
+        t1 = m_A[18];
+        m_A[18] = ROL64(t2, 15);
+        t2 = m_A[3];
+        m_A[3] = ROL64(t1, 21);
+        t1 = m_A[5];
+        m_A[5] = ROL64(t2, 28);
+        t2 = m_A[16];
+        m_A[16] = ROL64(t1, 36);
+        t1 = m_A[8];
+        m_A[8] = ROL64(t2, 45);
+        t2 = m_A[21];
+        m_A[21] = ROL64(t1, 55);
+        t1 = m_A[24];
+        m_A[24] = ROL64(t2, 2);
+        t2 = m_A[4];
+        m_A[4] = ROL64(t1, 14);
+        t1 = m_A[15];
+        m_A[15] = ROL64(t2, 27);
+        t2 = m_A[23];
+        m_A[23] = ROL64(t1, 41);
+        t1 = m_A[19];
+        m_A[19] = ROL64(t2, 56);
+        t2 = m_A[13];
+        m_A[13] = ROL64(t1, 8);
+        t1 = m_A[12];
+        m_A[12] = ROL64(t2, 25);
+        t2 = m_A[2];
+        m_A[2] = ROL64(t1, 43);
+        t1 = m_A[20];
+        m_A[20] = ROL64(t2, 62);
+        t2 = m_A[14];
+        m_A[14] = ROL64(t1, 18);
+        t1 = m_A[22];
+        m_A[22] = ROL64(t2, 39);
+        t2 = m_A[9];
+        m_A[9] = ROL64(t1, 61);
+        t1 = m_A[6];
+        m_A[6] = ROL64(t2, 20);
+        t2 = m_A[1];
+        m_A[1] = ROL64(t1, 44);
+#else
         UINT64 t = m_A[1];
         for ( INT32 i = 0; i < 24; i++ )
         {
@@ -85,6 +142,8 @@ VOID CShakeBase::Keccakf1600()
             m_A[j] = ROL64(t, keccakf_rotc[i]);
             t = tmp;
         }
+#endif
+
         for ( INT32 j = 0; j < 25; j += 5 )
         {
             UINT64 b0 = m_A[j+0];
@@ -236,5 +295,41 @@ VOID CShakeBase::Shake(UINT8 * out, SIZE_T outlen, const UINT8 * in, SIZE_T inle
     Absorb(in, inlen);
     Finish();
     Squeeze(out, outlen);
+}
+
+VOID CShakeBase::ShakeShort(UINT8 * out, SIZE_T outlen, const UINT8 * in, SIZE_T inlen)
+{
+    if ( inlen >= m_rate || outlen > m_rate )
+    {
+        return;
+    }
+    memcpy(m_Q, in, inlen);
+    m_Q[inlen++] = SHAKE_DSBYTE;
+    while ( inlen < m_rate )
+    {
+        m_Q[inlen++] = 0;
+    }
+    m_Q[m_rate - 1] ^= 0x80; /* final bit 1 */
+    for ( SIZE_T i = 0; i < m_rate / 8; i++ )
+    {
+        m_A[i] = Load64le(m_Q + 8 * i);
+    }
+    for ( SIZE_T i = m_rate / 8; i < sizeof(m_A) / sizeof(m_A[0]); i++ )
+    {
+        m_A[i] = 0;
+    }
+    Keccakf1600();
+    SIZE_T out64 = outlen >> 3;
+    SIZE_T out8 = outlen & 7;
+    for ( SIZE_T i = 0; i < out64; i++ )
+    {
+        Store64le(out + 8 * i, m_A[i]);
+    }
+    if ( out8 > 0 )
+    {
+        UINT8 buf[8];
+        Store64le(buf, m_A[out64]);
+        memcpy(out + out64 * 8, buf, out8);
+    }
 }
 

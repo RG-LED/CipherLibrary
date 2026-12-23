@@ -24,6 +24,7 @@ public:
     ~CShakeBase();
 
     VOID Shake(UINT8 * out, SIZE_T outlen, const UINT8 * in, SIZE_T inlen);
+    VOID ShakeShort(UINT8 * out, SIZE_T outlen, const UINT8 * in, SIZE_T inlen);
 
     VOID Clear();
     VOID Absorb(const UINT8 * in, SIZE_T inlen);
