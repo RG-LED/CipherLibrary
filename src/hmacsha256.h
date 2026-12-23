@@ -1,7 +1,7 @@
 /* ========================================================================== */
 /**
  * @file    hmacsha256.h
- * @brief   HMAC-SHA256 hash class for PBKDF2
+ * @brief   HMAC-SHA256 hash class
  */
 /* ========================================================================== */
 /* written by R&G-LED                                                         */
@@ -17,7 +17,7 @@ class CHmacSha256
 public:
     VOID Initialize(const UINT8 key[], SIZE_T len);
     VOID Update(const UINT8 * msg, SIZE_T len);
-    VOID Finish(UINT8 * hash);
+    VOID Finish(UINT8 hash[32]);
 
 private:
     CSha256 m_iSha;

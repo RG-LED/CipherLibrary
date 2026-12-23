@@ -1,7 +1,7 @@
 /* ========================================================================== */
 /**
  * @file    hmacsha256.cpp
- * @brief   HMAC-SHA256 MAC class for PBKDF2
+ * @brief   HMAC-SHA256 MAC class
  */
 /* ========================================================================== */
 /* written by R&G-LED                                                         */
@@ -53,7 +53,7 @@ VOID CHmacSha256::Update(const UINT8 * msg, SIZE_T len)
 }
 
 
-VOID CHmacSha256::Finish(UINT8 * hash)
+VOID CHmacSha256::Finish(UINT8 hash[32])
 {
     UINT8 digest[32];
 
