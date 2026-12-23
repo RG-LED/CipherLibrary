@@ -8,9 +8,12 @@
 /* ========================================================================== */
 
 #include "mldsabase.h"
+#include "sha224.h"
 #include "sha256.h"
 #include "sha384.h"
 #include "sha512.h"
+#include "sha512_224.h"
+#include "sha512_256.h"
 #include "sha3.h"
 #include "shake128.h"
 #include "shake256.h"
@@ -489,12 +492,12 @@ BOOL CMlDsaBase::AbsorbContext(CShake256 & shake, const UINT8 * ctx, SIZE_T ctxl
             pre[0] = 0;
             break;
 
-        // case SHA224:
+        case SHA224:
         case SHA256:
         case SHA384:
         case SHA512:
-        // case SHA512_224:
-        // case SHA512_256:
+        case SHA512_224:
+        case SHA512_256:
         case SHA3_224:
         case SHA3_256:
         case SHA3_384:
@@ -529,7 +532,15 @@ BOOL CMlDsaBase::AbsorbMessage(CShake256 & shake, const UINT8 * msg, SIZE_T msgl
             shake.Finish();
             return TRUE;
 
-        // case SHA224:
+        case SHA224:
+            {
+                CSha224 sha;
+                sha.Update(msg, msglen);
+                sha.Finish(buf);
+                len = 28;
+                oid = 0x04;
+            }
+            break;
 
         case SHA256:
             {
@@ -561,8 +572,25 @@ BOOL CMlDsaBase::AbsorbMessage(CShake256 & shake, const UINT8 * msg, SIZE_T msgl
             }
             break;
 
-        // case SHA512_224:
-        // case SHA512_256:
+        case SHA512_224:
+            {
+                CSha512_224 sha;
+                sha.Update(msg, msglen);
+                sha.Finish(buf);
+                len = 28;
+                oid = 0x05;
+            }
+            break;
+
+        case SHA512_256:
+            {
+                CSha512_256 sha;
+                sha.Update(msg, msglen);
+                sha.Finish(buf);
+                len = 32;
+                oid = 0x06;
+            }
+            break;
 
         case SHA3_224:
             {
