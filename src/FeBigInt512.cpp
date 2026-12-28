@@ -158,11 +158,11 @@ VOID CFeBigInt512::toBytesBE(UINT8 out[], SIZE_T size) const
         switch ( remain )
         {
             case 3:
-                out[remain - 3] = (UINT8)(m_Limbs[i] >> 16);
+                out[remain - 3] = (UINT8)(m_Limbs[j] >> 16);
             case 2:
-                out[remain - 2] = (UINT8)(m_Limbs[i] >>  8);
+                out[remain - 2] = (UINT8)(m_Limbs[j] >>  8);
             case 1:
-                out[remain - 1] = (UINT8)(m_Limbs[i]      );
+                out[remain - 1] = (UINT8)(m_Limbs[j]      );
                 break;
         }
     }
