@@ -81,6 +81,7 @@ If you found any bug or have any comment or request, please let me know.
 - SLH-DSA128/192/256: Post-quantum stateless hash-based digital signatures.
 
 ### Public-Key Encryption
+- HPKE: Hybrid Public Key Encryption (RFC 9180).
 - RSA2048-OAEP: RSA-2048 encryption and decryption using OAEP with SHA-256.
 
 ### Cryptographic Primitives
