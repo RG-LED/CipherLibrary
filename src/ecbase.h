@@ -12,6 +12,7 @@
 
 #include "fep256.h"
 #include "fep384.h"
+#include "fep521.h"
 #include "fesecp256k1.h"
 
 /* ========================================================================== */
@@ -23,6 +24,7 @@
 enum EcCurve {
     P256,
     P384,
+    P521,
     SECP256K1
 };
 
@@ -45,6 +47,15 @@ struct EcTraits<EcCurve::P384> {
 
     using CField = CFeP384;
     using CScalar = CScalarN384;
+};
+
+// ---- P521 ----
+template<>
+struct EcTraits<EcCurve::P521> {
+    static constexpr SIZE_T SCALAR_SIZE = 66;
+
+    using CField = CFeP521;
+    using CScalar = CScalarN521;
 };
 
 // ---- SECP256K1 ----
