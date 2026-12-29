@@ -11,7 +11,7 @@
 #include "x25519.h"
 #include "ecdh.h"
 #include "hkdf.h"
-#include "rsa2048.h"
+#include "Rsa2048.h"
 #include "chacha20poly1305.h"
 #include "aesgcm.h"
 #include "ecdsa.h"

@@ -63,7 +63,8 @@ BOOL HpkeKemBase<HpkeKemType::P256, HpkeKdfType::Sha256>::DeriveKeyPair(
     return ok;
 }
 
-template<> BOOL HpkeKemBase<HpkeKemType::P256, HpkeKdfType::Sha256>::Encap(
+template<>
+BOOL HpkeKemBase<HpkeKemType::P256, HpkeKdfType::Sha256>::Encap(
     UINT8 * enc,
     UINT8 * secret,
     const UINT8 * pkr,
@@ -983,7 +984,8 @@ BOOL HpkeAeadBase<HpkeAeadType::Aes128Gcm>::Seal(
 
     return TRUE;
 }
-
+ 
+template<>
 BOOL HpkeAeadBase<HpkeAeadType::Aes128Gcm>::Open(
     UINT8 * plain,
     const UINT8 * cipher,
@@ -1040,6 +1042,7 @@ BOOL HpkeAeadBase<HpkeAeadType::Aes256Gcm>::Seal(
     return TRUE;
 }
 
+template<>
 BOOL HpkeAeadBase<HpkeAeadType::Aes256Gcm>::Open(
     UINT8 * plain,
     const UINT8 * cipher,
@@ -1095,6 +1098,7 @@ BOOL HpkeAeadBase<HpkeAeadType::ChaCha20Poly1305>::Seal(
     return TRUE;
 }
 
+template<>
 BOOL HpkeAeadBase<HpkeAeadType::ChaCha20Poly1305>::Open(
     UINT8 * plain,
     const UINT8 * cipher,

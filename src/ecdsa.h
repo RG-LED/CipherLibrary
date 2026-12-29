@@ -12,9 +12,9 @@
 
 #include "ecbase.h"
 #include "hmac.h"
-#include "Sha256.h"
-#include "Sha384.h"
-#include "Sha512.h"
+#include "sha256.h"
+#include "sha384.h"
+#include "sha512.h"
 
 /* ========================================================================== */
 /**
@@ -67,11 +67,11 @@ template<EcCurve C>
 class CEcdsa : public CEcBase<C>
 {
 public:
-    using CEcBase<C>::SCALAR_SIZE;
-    using CEcBase<C>::CField;
-    using CEcBase<C>::CScalar;
-    using CEcBase<C>::CPrivateKey;
-    using CEcBase<C>::CPublicKey;
+    static constexpr SIZE_T SCALAR_SIZE = CEcBase<C>::SCALAR_SIZE;
+    using CField = typename CEcBase<C>::CField;
+    using CScalar = typename CEcBase<C>::CScalar;
+    using CPrivateKey = typename CEcBase<C>::CPrivateKey;
+    using CPublicKey = typename CEcBase<C>::CPublicKey;
     using CHmacHash = typename EcdsaTraits<C>::CHmacHash;
 
     static constexpr SIZE_T HASH_SIZE = EcdsaTraits<C>::HASH_SIZE;

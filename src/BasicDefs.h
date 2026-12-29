@@ -23,7 +23,28 @@
     MAX     MIN
  */
 
-#include <basetsd.h>
+#if defined(_WIN32)
+    #include <basetsd.h>
+#else
+    #ifdef __cplusplus
+    extern "C" {
+    #endif
+
+    typedef signed char         INT8;
+    typedef signed short        INT16;
+    typedef signed int          INT32;
+    typedef signed long long    INT64;
+    typedef unsigned char       UINT8;
+    typedef unsigned short      UINT16;
+    typedef unsigned int        UINT32;
+    typedef unsigned long long  UINT64;
+
+    typedef __SIZE_TYPE__       SIZE_T;
+
+    #ifdef __cplusplus
+    }
+    #endif
+#endif
 
 #define CHAR8   char
 #define BOOL    bool

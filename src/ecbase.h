@@ -99,7 +99,7 @@ public:
 
     VOID cswap(CEcPoint<C> & other, BOOL swap)
     {
-        typename CField::BASE_TYPE mask = (CField::BASE_TYPE)(-(INT32)swap);
+        typename CField::BASE_TYPE mask = (typename CField::BASE_TYPE)(-(INT32)swap);
         x.CField::cswap(other.x, mask);
         y.CField::cswap(other.y, mask);
         z.CField::cswap(other.z, mask);

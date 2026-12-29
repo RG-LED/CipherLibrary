@@ -17,8 +17,8 @@ template<EcCurve C>
 class CKemApi : public CEcdh<C>
 {
 public:
-    using CEcdh<C>::SCALAR_SIZE;
-    using CEcdh<C>::CScalar;
+    static constexpr SIZE_T SCALAR_SIZE = CEcdh<C>::SCALAR_SIZE;
+    using CScalar = typename CEcdh<C>::CScalar;
 
     // secret must be passed through KDF before use
     static BOOL Encap(UINT8 * enc, UINT8 * secret, const UINT8 * pub, VOID (*rand)(VOID * p, SIZE_T s))

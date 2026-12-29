@@ -7,25 +7,52 @@
 /* written by R&G-LED                                                         */
 /* ========================================================================== */
 
-#include "windows.h"
+#if defined(_WIN32)
+    #include <windows.h>
+#elif defined(__linux__)
+    #include <unistd.h>
+    #include <uuid/uuid.h>
+#else
+    #error Unsupported platform
+#endif
+
 #include "mutex"
 #include "time.h"
 #include "RandomGenerator.h"
-#include "Chacha20.h"
+#include "chacha20.h"
 #include "sha256.h"
 #include "secure.h"
 
 static CChacha20 randomizer;
 static std::mutex * random_mutex = NULL;
 
+#if defined(__linux__)
+UINT32 GetTickCount()
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_BOOTTIME, &ts);
+
+    return (UINT32)((UINT64)ts.tv_sec * 1000 + (UINT64)ts.tv_nsec / 1000000);
+}
+#endif
+
 CRandomGenerator::CRandomGenerator()
 {
+#if defined(_WIN32)
     GUID guid;
     CoCreateGuid(&guid);
+#elif defined(__linux__)
+    uuid_t guid;
+    uuid_generate_random(guid);
+#endif
 
     UINT32 seed[3];
     seed[0] = (UINT32)time(NULL);
+#if defined(_WIN32)
     DWORD pid = GetCurrentProcessId();
+#elif defined(__linux__)
+    pid_t pid = getpid();
+#endif
     seed[1] = ((pid >> 16) | (pid << 16)) ^ GetTickCount();
     seed[2] = (UINT32)(UINT64)this;
 

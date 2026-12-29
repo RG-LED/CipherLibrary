@@ -10,8 +10,8 @@
 #if !defined(_TLS13_H_)
 #define _TLS13_H_
 
-#include "Sha384.h"
-#include "Sha256.h"
+#include "sha384.h"
+#include "sha256.h"
 
 #define KEY_EXCHANGE_GROUP  1   // 0=X25519, 1=Secp256r1, 2=Secp384r1
 
