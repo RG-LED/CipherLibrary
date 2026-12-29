@@ -86,7 +86,7 @@ VOID CFeSecp256k1::Pow(CFeSecp256k1 & out, const CFeSecp256k1 & a, const CFeSecp
     CFeSecp256k1 mul;
 
     out = One;
-    for ( INT32 i = 0; i < 256; i++ )
+    for ( INT32 i = 0; i < IntBits; i++ )
     {
         UINT32 mask = -b.GetBit(i);
         mul = One;
@@ -146,41 +146,41 @@ CFeBigInt256::Mod(buf, P);
 
 VOID CFeSecp256k1::FoldP(FOLD_BUF & buf)
 {
-    BASE_TYPE hi[BI256_FOLD_SIZE - BI256_LIMBS];
+    BASE_TYPE hi[FoldSize - Limbs];
     FOLD_BUF acc;
     for ( INT32 n = 0; n < 4; n++ )
     {
         // extract high part starting with 2^32
         secure_zero(hi, sizeof(hi));
         secure_zero(acc, sizeof(acc));
-        for ( INT32 i = 0; i < BI256_FOLD_SIZE - BI256_LIMBS; i++ )
+        for ( INT32 i = 0; i < FoldSize - Limbs; i++ )
         {
-            acc[i + 1] = hi[i] = buf[i + BI256_LIMBS];
-            buf[i + BI256_LIMBS] = 0;
+            acc[i + 1] = hi[i] = buf[i + Limbs];
+            buf[i + Limbs] = 0;
         }
 
         // 977
         CALC_TYPE c = 0;
-        for ( INT32 i = 0; i < BI256_FOLD_SIZE - BI256_LIMBS; i++ )
+        for ( INT32 i = 0; i < FoldSize - Limbs; i++ )
         {
             c += (CALC_TYPE)acc[i] + (CALC_TYPE)hi[i] * 977;
             acc[i] = (BASE_TYPE)c;
-            BI256_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
-        for ( INT32 i = BI256_FOLD_SIZE - BI256_LIMBS; i < BI256_FOLD_SIZE; i++ )
+        for ( INT32 i = FoldSize - Limbs; i < FoldSize; i++ )
         {
             c += (CALC_TYPE)acc[i];
             acc[i] = (BASE_TYPE)c;
-            BI256_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
 
         // sum them
         c = 0;
-        for ( INT32 i = 0; i < BI256_FOLD_SIZE; i++ )
+        for ( INT32 i = 0; i < FoldSize; i++ )
         {
             c += (CALC_TYPE)buf[i] + (CALC_TYPE)acc[i];
             buf[i] = (BASE_TYPE)c;
-            BI256_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
     }
     secure_zero(hi, sizeof(hi));
@@ -276,7 +276,7 @@ VOID CScalarSecp256k1::Pow(CScalarSecp256k1 & out, const CScalarSecp256k1 & a, c
     CScalarSecp256k1 mul;
 
     out = One;
-    for ( INT32 i = 0; i < 256; i++ )
+    for ( INT32 i = 0; i < IntBits; i++ )
     {
         UINT32 mask = -b.GetBit(i);
         mul = One;
@@ -311,16 +311,16 @@ VOID CScalarSecp256k1::Normalize()
 VOID CScalarSecp256k1::ConditionalSubN()
 { // a -= N (branchless)
     CALC_TYPE b = 0;
-    BASE_TYPE diff[BI256_LIMBS];
-    for ( INT32 i = 0; i < BI256_LIMBS; i++ )
+    BASE_TYPE diff[Limbs];
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         b = (CALC_TYPE)m_Limbs[i] - N.m_Limbs[i] - b;
         diff[i] = (BASE_TYPE)b;
-        BI256_SHIFT_RIGHT_CARRY(b); // borrow
+        ShiftRightCarry(b); // borrow
     }
     // if no borrow use difference, otherwise use original
     BASE_TYPE mask = (BASE_TYPE)(b - 1);
-    for ( INT32 i = 0; i < BI256_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         m_Limbs[i] = (m_Limbs[i] & ~mask) | (diff[i] & mask);
     }

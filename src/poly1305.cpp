@@ -20,7 +20,7 @@ VOID CPoly1305::CPolyKey::ClampR()
     m_Limbs[2] &= 0x0ffffffcu;
     m_Limbs[3] &= 0x0ffffffcu;
     m_Limbs[4] &= 0x00000003u;
-    for ( INT32 i = 5; i < BI256_LIMBS; i++ )
+    for ( INT32 i = 5; i < Limbs; i++ )
     {
         m_Limbs[i] = 0;
     }
@@ -36,12 +36,12 @@ VOID CPoly1305::CPolyKey::Reduce1305()
     for ( INT32 t = 0; t < 2; t++ )
     {
         // hi = *this >> 130
-        for ( INT32 i = 0; i < BI256_LIMBS - 5; i++ )
+        for ( INT32 i = 0; i < Limbs - 5; i++ )
         {
-            hi.m_Limbs[i] = (m_Limbs[i + 4] >> 2) | (m_Limbs[i + 5] << (BI256_BASE_SHIFT - 2));
+            hi.m_Limbs[i] = (m_Limbs[i + 4] >> 2) | (m_Limbs[i + 5] << (BaseBits - 2));
         }
-        hi.m_Limbs[BI256_LIMBS - 5] = (m_Limbs[BI256_LIMBS - 1] >> 2);
-        for ( INT32 i = BI256_LIMBS - 4; i < BI256_LIMBS; i++ )
+        hi.m_Limbs[Limbs - 5] = (m_Limbs[Limbs - 1] >> 2);
+        for ( INT32 i = Limbs - 4; i < Limbs; i++ )
         {
             hi.m_Limbs[i] = 0;
         }
@@ -52,18 +52,18 @@ VOID CPoly1305::CPolyKey::Reduce1305()
             lo.m_Limbs[i] = m_Limbs[i];
         }
         lo.m_Limbs[4] = (m_Limbs[4] & 3);
-        for ( INT32 i = 5; i < BI256_LIMBS; i++ )
+        for ( INT32 i = 5; i < Limbs; i++ )
         {
             lo.m_Limbs[i] = 0;
         }
 
         // *this = lo + hi * 5
         CALC_TYPE c = 0;
-        for ( INT32 i = 0; i < BI256_LIMBS; i++ )
+        for ( INT32 i = 0; i < Limbs; i++ )
         {
             c = (CALC_TYPE)hi.m_Limbs[i] * 5 + (CALC_TYPE)lo.m_Limbs[i] + c;
             m_Limbs[i] = (BASE_TYPE)c;
-            BI256_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
     }
     ConditionalSubP();
@@ -81,19 +81,19 @@ VOID CPoly1305::CPolyKey::Mul(CPolyKey & out, const CPolyKey & n, const CPolyKey
 
 VOID CPoly1305::CPolyKey::ConditionalSubP()
 {
-    static BASE_TYPE P[BI256_LIMBS] = {
+    static BASE_TYPE P[Limbs] = {
         0xfffffffb, 0xffffffff, 0xffffffff, 0xffffffff, 0x00000003, 0x00000000, 0x00000000, 0x00000000
     };
     CALC_TYPE b = 0;
-    BASE_TYPE diff[BI256_LIMBS];
-    for ( INT32 i = 0; i < BI256_LIMBS; i++ )
+    BASE_TYPE diff[Limbs];
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         b = (CALC_TYPE)m_Limbs[i] - P[i] - b;
         diff[i] = (BASE_TYPE)b;
-        BI256_SHIFT_RIGHT_CARRY(b);
+        ShiftRightCarry(b);
     }
     BASE_TYPE mask = (BASE_TYPE)(b - 1);
-    for ( INT32 i = 0; i < BI256_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         m_Limbs[i] = (m_Limbs[i] & ~mask) | (diff[i] & mask);
     }

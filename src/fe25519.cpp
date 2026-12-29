@@ -83,7 +83,7 @@ VOID CFe25519::Pow(CFe25519 & out, const CFe25519 & a, const CFe25519 & b)
     CFe25519 mul;
 
     out = One;
-    for ( INT32 i = 0; i < 256; i++ )
+    for ( INT32 i = 0; i < IntBits; i++ )
     {
         UINT32 mask = -b.GetBit(i);
         mul = One;
@@ -143,42 +143,42 @@ return;
 
 VOID CFe25519::FoldP(FOLD_BUF & buf)
 {
-    BASE_TYPE carry = buf[BI256_LIMBS - 1] >> (BI256_BASE_SHIFT - 1);
-    for ( INT32 i = BI256_LIMBS; i < BI256_FOLD_SIZE; i++ )
+    BASE_TYPE carry = buf[Limbs - 1] >> (BaseBits - 1);
+    for ( INT32 i = Limbs; i < FoldSize; i++ )
     {
-        BASE_TYPE c = buf[i] >> (BI256_BASE_SHIFT - 1);
+        BASE_TYPE c = buf[i] >> (BaseBits - 1);
         buf[i] = (buf[i] << 1) | carry;
         carry = c;
     }
 
-    buf[BI256_LIMBS - 1] &= ((BASE_TYPE)1 << (BI256_BASE_SHIFT - 1)) - 1;
+    buf[Limbs - 1] &= ((BASE_TYPE)1 << (BaseBits - 1)) - 1;
     CALC_TYPE acc = 0;
-    for ( INT32 i = 0; i < BI256_LIMBS + 1; i++ )
+    for ( INT32 i = 0; i < Limbs + 1; i++ )
     {
-        acc += (CALC_TYPE)buf[i] + (CALC_TYPE)buf[i + BI256_LIMBS] * 19;
-        buf[i + BI256_LIMBS] = 0;
+        acc += (CALC_TYPE)buf[i] + (CALC_TYPE)buf[i + Limbs] * 19;
+        buf[i + Limbs] = 0;
         buf[i] = (BASE_TYPE)acc;
-        BI256_SHIFT_RIGHT_LIMB(acc);
+        ShiftRightLimb(acc);
     }
 
-    acc = (((CALC_TYPE)buf[BI256_LIMBS - 1] >> (BI256_BASE_SHIFT - 1)) | (CALC_TYPE)(buf[BI256_LIMBS] << 1)) * 19;
-    buf[BI256_LIMBS - 1] &= ((BASE_TYPE)1 << (BI256_BASE_SHIFT - 1)) - 1;
-    buf[BI256_LIMBS] = 0;
-    for ( INT32 i = 0; i < BI256_LIMBS + 1; i++ )
+    acc = (((CALC_TYPE)buf[Limbs - 1] >> (BaseBits - 1)) | (CALC_TYPE)(buf[Limbs] << 1)) * 19;
+    buf[Limbs - 1] &= ((BASE_TYPE)1 << (BaseBits - 1)) - 1;
+    buf[Limbs] = 0;
+    for ( INT32 i = 0; i < Limbs + 1; i++ )
     {
         acc += (CALC_TYPE)buf[i];
         buf[i] = (BASE_TYPE)acc;
-        BI256_SHIFT_RIGHT_LIMB(acc);
+        ShiftRightLimb(acc);
     }
 }
 
 VOID CFe25519::Expand(FOLD_BUF & buf, const CFe25519 & n)
 {
-    for ( INT32 i = 0; i < BI256_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         buf[i] = n.m_Limbs[i];
     }
-    for ( INT32 i = BI256_LIMBS; i < BI256_FOLD_SIZE; i++ )
+    for ( INT32 i = Limbs; i < FoldSize; i++ )
     {
         buf[i] = 0;
     }
@@ -186,7 +186,7 @@ VOID CFe25519::Expand(FOLD_BUF & buf, const CFe25519 & n)
 
 VOID CFe25519::Extract(CFe25519 & out, const FOLD_BUF & buf)
 {
-    for ( INT32 i = 0; i < BI256_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         out.m_Limbs[i] = buf[i];
     }
@@ -230,12 +230,10 @@ VOID CScalarL25519::fromBytesLE64(const UINT8 s[64])
     {
         buf[i] = s[i * 4] | (s[i * 4 + 1] << 8) | (s[i * 4 + 2] << 16) | (s[i * 4 + 3] << 24);
     }
-#if BI256_FOLD_SIZE > 64 / 4
-    for ( INT32 i = 64 / 4; i < BI256_FOLD_SIZE; i++ )
+    for ( INT32 i = 64 / 4; i < FoldSize; i++ )
     {
         buf[i] = 0;
     }
-#endif
     ModL(*this, buf);
     secure_zero(buf, sizeof(buf));
 }
@@ -285,11 +283,11 @@ VOID CScalarL25519::FoldL(FOLD_BUF & buf)
     for ( INT32 k = 0; k < 8; k++ )
     {
         // extract high part (2^253 and higher)
-        BASE_TYPE carry = buf[BI256_LIMBS - 1] >> (BI256_BASE_SHIFT - 4);
-        for ( INT32 i = 0; i < BI256_FOLD_SIZE - BI256_LIMBS; i++ )
+        BASE_TYPE carry = buf[Limbs - 1] >> (BaseBits - 4);
+        for ( INT32 i = 0; i < FoldSize - Limbs; i++ )
         {
-            BASE_TYPE c = buf[i + BI256_LIMBS] >> (BI256_BASE_SHIFT - 4);
-            buf[i + BI256_LIMBS] = (BASE_TYPE)((buf[i + BI256_LIMBS] << 4) | carry);
+            BASE_TYPE c = buf[i + Limbs] >> (BaseBits - 4);
+            buf[i + Limbs] = (BASE_TYPE)((buf[i + Limbs] << 4) | carry);
             carry = c;
         }
         SBASE_TYPE sc = carry >> 3;
@@ -297,37 +295,37 @@ VOID CScalarL25519::FoldL(FOLD_BUF & buf)
 
         // calculate high*Llow
         secure_zero(sub, sizeof(sub));
-        for ( INT32 i = 0; i < BI256_FOLD_SIZE; i++ )
+        for ( INT32 i = 0; i < FoldSize; i++ )
         {
             CALC_TYPE c = 0;
-            CALC_TYPE h = (i + BI256_LIMBS < BI256_FOLD_SIZE) ? buf[i + BI256_LIMBS] : sc;
-            for ( INT32 j = 0; j < BI256_FOLD_SIZE; j++ )
+            CALC_TYPE h = (i + Limbs < FoldSize) ? buf[i + Limbs] : sc;
+            for ( INT32 j = 0; j < FoldSize; j++ )
             {
-                if ( i + j >= BI256_FOLD_SIZE )
+                if ( i + j >= FoldSize )
                 {
                     break;
                 }
-                CALC_TYPE d = ((j < BI256_LIMBS) ? (CALC_TYPE)Llow.m_Limbs[j] : 0) * h;
+                CALC_TYPE d = ((j < Limbs) ? (CALC_TYPE)Llow.m_Limbs[j] : 0) * h;
                 c += sub[i + j] + d;
                 sub[i + j] = (BASE_TYPE)c;
-                BI256_SHIFT_RIGHT_LIMB(c);
+                ShiftRightLimb(c);
             }
         }
 
         // clear high part of buf
-        buf[BI256_LIMBS - 1] &= ((BASE_TYPE)1 << (BI256_BASE_SHIFT - 4)) - 1;
-        for ( INT32 i = BI256_LIMBS; i < BI256_FOLD_SIZE; i++ )
+        buf[Limbs - 1] &= ((BASE_TYPE)1 << (BaseBits - 4)) - 1;
+        for ( INT32 i = Limbs; i < FoldSize; i++ )
         {
             buf[i] = 0;
         }
 
         // subtract high*Llow
         SCALC_TYPE c = 0;
-        for ( INT32 i = 0; i < BI256_FOLD_SIZE; i++ )
+        for ( INT32 i = 0; i < FoldSize; i++ )
         {
             c += (SCALC_TYPE)buf[i] - (SCALC_TYPE)sub[i];
             buf[i] = (BASE_TYPE)c;
-            BI256_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
     }
     secure_zero(sub, sizeof(sub));

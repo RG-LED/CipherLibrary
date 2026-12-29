@@ -53,15 +53,15 @@ CFe448 CFe448::D(_D);
 VOID CFe448::ConditionalSubP()
 { // a -= L (branchless)
     CALC_TYPE b = 0;
-    BASE_TYPE diff[BI512_LIMBS];
-    for ( INT32 i = 0; i < BI512_LIMBS; i++ )
+    BASE_TYPE diff[Limbs];
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         b = (CALC_TYPE)m_Limbs[i] - P.m_Limbs[i] - b;
         diff[i] = (BASE_TYPE)b;
-        BI512_SHIFT_RIGHT_CARRY(b);
+        ShiftRightCarry(b);
     }
     BASE_TYPE mask = (BASE_TYPE)(b - 1);
-    for ( INT32 i = 0; i < BI512_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         m_Limbs[i] = (m_Limbs[i] & ~mask) | (diff[i] & mask);
     }
@@ -156,7 +156,7 @@ VOID CFe448::Pow(CFe448 & out, const CFe448 & a, const CFe448 & b)
     CFe448 mul;
 
     out = One;
-    for ( INT32 i = 0; i < BI512_BYTES * 8; i++ )
+    for ( INT32 i = 0; i < IntBits; i++ )
     {
         BASE_TYPE mask = -b.GetBit(i);
         mul = One;
@@ -187,38 +187,38 @@ Extract(out, in);
     {
         buf[i] = in[i];
     }
-    for ( INT32 i = 14; i < BI512_FOLD_SIZE; i++ )
+    for ( INT32 i = 14; i < FoldSize; i++ )
     {
         buf[i] = 0;
     }
 
     // + hi
     CALC_TYPE c = 0;
-    for ( INT32 i = 0; i < BI512_FOLD_SIZE - 14; i++ )
+    for ( INT32 i = 0; i < FoldSize - 14; i++ )
     {
         c = (CALC_TYPE)buf[i] + in[i + 14] + c;
         buf[i] = (BASE_TYPE)c;
-        BI512_SHIFT_RIGHT_LIMB(c);
+        ShiftRightLimb(c);
     }
-    for ( INT32 i = BI512_FOLD_SIZE - 14; c && i < BI512_FOLD_SIZE; i++ )
+    for ( INT32 i = FoldSize - 14; c && i < FoldSize; i++ )
     {
         c = (CALC_TYPE)buf[i] + c;
         buf[i] = (BASE_TYPE)c;
-        BI512_SHIFT_RIGHT_LIMB(c);
+        ShiftRightLimb(c);
     }
 
     c = 0;
-    for ( INT32 i = 7; i < BI512_FOLD_SIZE - 7; i++ )
+    for ( INT32 i = 7; i < FoldSize - 7; i++ )
     {
         c = (CALC_TYPE)buf[i] + in[i + 7] + c;
         buf[i] = (BASE_TYPE)c;
-        BI512_SHIFT_RIGHT_LIMB(c);
+        ShiftRightLimb(c);
     }
-    for ( INT32 i = BI512_FOLD_SIZE - 7; c && i < BI512_FOLD_SIZE; i++ )
+    for ( INT32 i = FoldSize - 7; c && i < FoldSize; i++ )
     {
         c = (CALC_TYPE)buf[i] + c;
         buf[i] = (BASE_TYPE)c;
-        BI512_SHIFT_RIGHT_LIMB(c);
+        ShiftRightLimb(c);
     }
 
     // 2nd fold: take buf[14..20] as hi2 (len=7)
@@ -227,27 +227,27 @@ Extract(out, in);
     {
         out.m_Limbs[i] = buf[i]; // start from low 14
     }
-    for ( INT32 i = 14; i < BI512_LIMBS; i++ )
+    for ( INT32 i = 14; i < Limbs; i++ )
     {
         out.m_Limbs[i] = 0;
     }
 
     // + hi2
     c = 0;
-    for ( INT32 i = 0; i < BI512_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         c = (CALC_TYPE)out.m_Limbs[i] + buf[i + 14] + c;
         out.m_Limbs[i] = (BASE_TYPE)c;
-        BI512_SHIFT_RIGHT_LIMB(c);
+        ShiftRightLimb(c);
     }
 
     // + (hi2 << 224) -> + at offset 7
     c = 0;
-    for ( INT32 i = 7; i < BI512_LIMBS; i++ )
+    for ( INT32 i = 7; i < Limbs; i++ )
     {
         c = (CALC_TYPE)out.m_Limbs[i] + buf[i + 7] + c;
         out.m_Limbs[i] = (BASE_TYPE)c;
-        BI512_SHIFT_RIGHT_LIMB(c);
+        ShiftRightLimb(c);
     }
 
     out.ConditionalSubP();
@@ -320,16 +320,16 @@ const CFeBigInt512::BASE_TYPE CScalarL512::Ninv = 0xAE918BC5u;  // -N0^{-1} mod 
 VOID CScalarL512::ConditionalSubL()
 { // a -= L (branchless)
     CALC_TYPE b = 0;
-    BASE_TYPE diff[BI512_LIMBS];
-    for ( INT32 i = 0; i < BI512_LIMBS; i++ )
+    BASE_TYPE diff[Limbs];
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         b = (CALC_TYPE)m_Limbs[i] - L.m_Limbs[i] - b;
         diff[i] = (BASE_TYPE)b;
-        BI512_SHIFT_RIGHT_CARRY(b);
+        ShiftRightCarry(b);
     }
 
     BASE_TYPE mask = (BASE_TYPE)(b - 1);
-    for ( INT32 i = 0; i < BI512_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         m_Limbs[i] = (m_Limbs[i] & ~mask) | (diff[i] & mask);
     }
@@ -346,7 +346,7 @@ Extract(out, buf);
 #else
     // 1) q1 = floor(x / b^(k-1)) -> upper part of x
     CScalarL512 q1;
-    for ( INT32 i = 0; i < BI512_LIMBS; ++i )
+    for ( INT32 i = 0; i < Limbs; ++i )
     {
         q1.m_Limbs[i] = buf[i + NLIMBS - 1];
     }
@@ -357,14 +357,14 @@ Extract(out, buf);
 
     // 3) q3 = floor(q2 / b^(k+1)) -> upper part of q2
     CScalarL512 q3;
-    for ( INT32 i = 0; i < BI512_LIMBS; ++i )
+    for ( INT32 i = 0; i < Limbs; ++i )
     {
         q3.m_Limbs[i] = q2[i + NLIMBS + 1];
     }
 
     // 4) r1 = x mod b^(k+1) -> lower (k+1) limb
     FOLD_BUF r; // k+1 = 15
-    for ( INT32 i = 0; i < BI512_FOLD_SIZE; ++i )
+    for ( INT32 i = 0; i < FoldSize; ++i )
     {
         r[i] = buf[i];
     }
@@ -375,21 +375,21 @@ Extract(out, buf);
 
     // 6) r = r1 - r2 (mod b^(k+1))
     CALC_TYPE borrow = 0;
-    for ( INT32 i = 0; i < BI512_LIMBS; ++i )
+    for ( INT32 i = 0; i < Limbs; ++i )
     {
         CALC_TYPE t = (CALC_TYPE)r[i] - (CALC_TYPE)q3L[i] - borrow;
         r[i] = (UINT32)t;
-        borrow = (t >> (BI512_CALC_SHIFT - 1)) & 1;
+        borrow = (t >> (CalcBits - 1)) & 1;
     }
     // add b^(k+1) if negative
     if ( borrow )
     {
         CALC_TYPE carry = 1;
-        for ( INT32 i = 0; i < BI512_LIMBS; ++i )
+        for ( INT32 i = 0; i < Limbs; ++i )
         {
-            CALC_TYPE t = (CALC_TYPE)r[i] + ((i < BI512_LIMBS) ? L.m_Limbs[i] : 0) + carry;
+            CALC_TYPE t = (CALC_TYPE)r[i] + ((i < Limbs) ? L.m_Limbs[i] : 0) + carry;
             r[i] = (BASE_TYPE)t;
-            carry = t >> BI512_BASE_SHIFT;
+            carry = t >> BaseBits;
         }
     }
 
@@ -398,7 +398,7 @@ Extract(out, buf);
     {
         out.m_Limbs[i] = r[i];
     }
-    for ( INT32 i = NLIMBS; i < BI512_LIMBS; ++i )
+    for ( INT32 i = NLIMBS; i < Limbs; ++i )
     {
         out.m_Limbs[i] = 0;
     }
@@ -467,7 +467,7 @@ ModL(*this, buf);
     }
     x[28] = (BASE_TYPE)(in[112] << 0) |
             (BASE_TYPE)(in[113] << 8);
-    for ( INT32 i = 29; i < BI512_FOLD_SIZE; i++ )
+    for ( INT32 i = 29; i < FoldSize; i++ )
     {
         x[i] = 0;
     }
@@ -492,19 +492,19 @@ ModL(*this, buf);
         {
             c = (CALC_TYPE)T[j] + (CALC_TYPE)x[idx - take + 1 + j] + c;
             T[j] = (BASE_TYPE)c;
-            BI512_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
         if ( c )
         {
             CALC_TYPE sum = (CALC_TYPE)T[take] + c;
             T[take] = (BASE_TYPE)sum;
-            CALC_TYPE carry = sum >> BI512_BASE_SHIFT;
+            CALC_TYPE carry = sum >> BaseBits;
             INT32 pos = take + 1;
             while ( carry && pos < 28 )
             {
                 carry = (CALC_TYPE)T[pos] + carry;
                 T[pos] = (BASE_TYPE)carry;
-                BI512_SHIFT_RIGHT_LIMB(carry);
+                ShiftRightLimb(carry);
                 pos++;
             }
         }

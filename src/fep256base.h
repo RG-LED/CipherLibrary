@@ -21,7 +21,7 @@ public:
     CFeP256Base(const CFeBigInt256 & n) : CFeBigInt256(n) { }
 
 protected:
-    typedef BASE_TYPE FOLD_BUF2[BI256_LIMBS + 1];
+    typedef BASE_TYPE FOLD_BUF2[Limbs + 1];
 
     static VOID Add(FOLD_BUF2 & out, const CFeP256Base & a, const CFeP256Base & b);
     static VOID Sub(FOLD_BUF2 & out, const CFeP256Base & a, const CFeP256Base & b);

@@ -25,10 +25,10 @@ struct Point25519
 #define B           (*(const Point25519 *)&_M[1])
 
 static const struct {
-    CFeBigInt256::BASE_TYPE x[BI256_LIMBS];
-    CFeBigInt256::BASE_TYPE y[BI256_LIMBS];
-    CFeBigInt256::BASE_TYPE z[BI256_LIMBS];
-    CFeBigInt256::BASE_TYPE t[BI256_LIMBS];
+    CFeBigInt256::BASE_TYPE x[CFeBigInt256::Limbs];
+    CFeBigInt256::BASE_TYPE y[CFeBigInt256::Limbs];
+    CFeBigInt256::BASE_TYPE z[CFeBigInt256::Limbs];
+    CFeBigInt256::BASE_TYPE t[CFeBigInt256::Limbs];
 } _M[16] = {
     {   // 0
         { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, },

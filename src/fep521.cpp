@@ -12,14 +12,14 @@
 
 VOID CFeP521Base::ConditionalAdd(CFeP521Base & a, const CFeP521Base & n)
 {
-    BASE_TYPE mask = NON_ZERO_MASK32(a.m_Limbs[BI544_LIMBS - 1] & 0xfffffe00); // if negative add it
+    BASE_TYPE mask = NON_ZERO_MASK32(a.m_Limbs[Limbs - 1] & 0xfffffe00); // if negative add it
     CALC_TYPE c = 0;
     BASE_TYPE sum;
-    for ( INT32 i = 0; i < BI544_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         c = (CALC_TYPE)a.m_Limbs[i] + n.m_Limbs[i] + c;
         sum = (BASE_TYPE)c;
-        BI544_SHIFT_RIGHT_LIMB(c); // carry
+        ShiftRightLimb(c); // carry
         a.m_Limbs[i] = (a.m_Limbs[i] & ~mask) | (sum & mask);
     }
 }
@@ -28,17 +28,17 @@ VOID CFeP521Base::ConditionalSub(CFeP521Base & a, const CFeP521Base & n)
 {
     // try subtraction
     CALC_TYPE b = 0;
-    BASE_TYPE diff[BI544_LIMBS];
-    for ( INT32 i = 0; i < BI544_LIMBS; i++ )
+    BASE_TYPE diff[Limbs];
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         b = (CALC_TYPE)a.m_Limbs[i] - n.m_Limbs[i] - b;
         diff[i] = (BASE_TYPE)b;
-        BI544_SHIFT_RIGHT_CARRY(b); // borrow
+        ShiftRightCarry(b); // borrow
     }
 
     // if no borrow use difference, otherwise use original
     BASE_TYPE mask = NON_ZERO_MASK32(b);
-    for ( INT32 i = 0; i < BI544_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         a.m_Limbs[i] = (a.m_Limbs[i] & mask) | (diff[i] & ~mask);
     }
@@ -133,7 +133,7 @@ VOID CFeP521::Pow(CFeP521 & out, const CFeP521 & a, const CFeP521 & b)
     CFeP521 mul;
 
     out = One;
-    for ( INT32 i = 0; i < 521; i++ )
+    for ( INT32 i = 0; i < IntBits; i++ )
     {
         UINT32 mask = -b.GetBit(i);
         mul = One;
@@ -193,33 +193,33 @@ CFeBigInt544::Mod(buf, P);
 
 VOID CFeP521::FoldP(FOLD_BUF & buf)
 {
-    BASE_TYPE hi[BI544_FOLD_SIZE - BI544_LIMBS];
+    BASE_TYPE hi[FoldSize - Limbs];
     for ( INT32 n = 0; n < 2; n++ )
     {
         // 2^521
-        hi[0] = buf[BI544_LIMBS - 1] >> 9;
-        buf[BI544_LIMBS - 1] &= 0x000001ff;
-        for ( INT32 i = 1; i < BI544_FOLD_SIZE - BI544_LIMBS; i++ )
+        hi[0] = buf[Limbs - 1] >> 9;
+        buf[Limbs - 1] &= 0x000001ff;
+        for ( INT32 i = 1; i < FoldSize - Limbs; i++ )
         {
-            hi[i - 1] |= buf[i + BI544_LIMBS - 1] << 23;
-            hi[i] = buf[i + BI544_LIMBS - 1] >> 9;
-            buf[i + BI544_LIMBS - 1] = 0;
+            hi[i - 1] |= buf[i + Limbs - 1] << 23;
+            hi[i] = buf[i + Limbs - 1] >> 9;
+            buf[i + Limbs - 1] = 0;
         }
-        hi[BI544_FOLD_SIZE - BI544_LIMBS - 1] |= buf[BI544_FOLD_SIZE - 1] << 23;
-        buf[BI544_FOLD_SIZE - 1] = 0;
+        hi[FoldSize - Limbs - 1] |= buf[FoldSize - 1] << 23;
+        buf[FoldSize - 1] = 0;
 
         CALC_TYPE c = 0;
-        for ( INT32 i = 0; i < BI544_FOLD_SIZE - BI544_LIMBS; i++ )
+        for ( INT32 i = 0; i < FoldSize - Limbs; i++ )
         {
             c += (CALC_TYPE)buf[i] + (CALC_TYPE)hi[i];
             buf[i] = (BASE_TYPE)c;
-            BI544_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
-        for ( INT32 i = BI544_FOLD_SIZE - BI544_LIMBS; i < BI544_FOLD_SIZE; i++ )
+        for ( INT32 i = FoldSize - Limbs; i < FoldSize; i++ )
         {
             c += (CALC_TYPE)buf[i];
             buf[i] = (BASE_TYPE)c;
-            BI544_SHIFT_RIGHT_LIMB(c);
+            ShiftRightLimb(c);
         }
     }
     secure_zero(hi, sizeof(hi));
@@ -317,7 +317,7 @@ VOID CScalarN521::Pow(CScalarN521 & out, const CScalarN521 & a, const CScalarN52
     CScalarN521 mul;
 
     out = One;
-    for ( INT32 i = 0; i < 521; i++ )
+    for ( INT32 i = 0; i < IntBits; i++ )
     {
         UINT32 mask = -b.GetBit(i);
         mul = One;
@@ -352,16 +352,16 @@ VOID CScalarN521::Normalize()
 VOID CScalarN521::ConditionalSubN()
 { // a -= N (branchless)
     CALC_TYPE b = 0;
-    BASE_TYPE diff[BI544_LIMBS];
-    for ( INT32 i = 0; i < BI544_LIMBS; i++ )
+    BASE_TYPE diff[Limbs];
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         b = (CALC_TYPE)m_Limbs[i] - N.m_Limbs[i] - b;
         diff[i] = (BASE_TYPE)b;
-        BI544_SHIFT_RIGHT_CARRY(b); // borrow
+        ShiftRightCarry(b); // borrow
     }
     // if no borrow use difference, otherwise use original
     BASE_TYPE mask = (BASE_TYPE)(b - 1);
-    for ( INT32 i = 0; i < BI544_LIMBS; i++ )
+    for ( INT32 i = 0; i < Limbs; i++ )
     {
         m_Limbs[i] = (m_Limbs[i] & ~mask) | (diff[i] & mask);
     }

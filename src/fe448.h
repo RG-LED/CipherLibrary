@@ -18,7 +18,7 @@ class CFe448 : public CFeBigInt512
 public:
     CFe448() { }
     CFe448(UINT32 n) : CFeBigInt512(n) { }
-    CFe448(const UINT8 s[BI512_BYTES]) : CFeBigInt512(s) { }
+    CFe448(const UINT8 s[IntBytes]) : CFeBigInt512(s) { }
     CFe448(CFeBigInt512 & n) : CFeBigInt512(n) { }
 
     // basic operation (mod p)
@@ -50,7 +50,7 @@ class CScalarL512 : public CFeBigInt512
 public:
     CScalarL512() { }
     CScalarL512(UINT32 n) : CFeBigInt512(n) { }
-    CScalarL512(const UINT8 s[BI512_BYTES]) : CFeBigInt512(s) { }
+    CScalarL512(const UINT8 s[IntBytes]) : CFeBigInt512(s) { }
     CScalarL512(CFeBigInt512 & n) : CFeBigInt512(n) { }
 
     // basic operation (mod L)

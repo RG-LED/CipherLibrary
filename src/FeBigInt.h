@@ -27,12 +27,14 @@ public:
     typedef UINT64  CALC_TYPE;
     typedef INT64   SCALC_TYPE;
 
-    static constexpr SIZE_T IntBytes = BITS / 8;
-    static constexpr SIZE_T Limbs = IntBytes / BaseBytes;
+    static constexpr SIZE_T IntBits = BITS;
+    static constexpr SIZE_T IntBytes = (BITS + 7) / 8;
+    static constexpr SIZE_T Limbs = (IntBytes + BaseBytes - 1) / BaseBytes;
     static constexpr SIZE_T FoldSize = Limbs * 2 + 1;
 
     inline static VOID ShiftRightLimb(CALC_TYPE & c) { c >>= BaseBits; }
-    inline static VOID ShiftRightBorrow(CALC_TYPE & b) { b = (b >> (CalcBits - 1)) & 1; }
+    inline static VOID ShiftRightLimb(SCALC_TYPE & c) { c >>= BaseBits; }
+    inline static VOID ShiftRightCarry(CALC_TYPE & b) { b = (b >> (CalcBits - 1)) & 1; }
 
 public:
     CFeBigInt() { Init(); }
@@ -61,7 +63,7 @@ public:
         {
             c = (CALC_TYPE)a.m_Limbs[i] - (CALC_TYPE)b.m_Limbs[i] - c;
             out.m_Limbs[i] = (BASE_TYPE)c;
-            ShiftRightBorrow(c);
+            ShiftRightCarry(c);
         }
     }
 
@@ -92,19 +94,33 @@ public:
             ShiftRightLimb(c);
         }
     }
+#endif
 
-    VOID ShiftRight()
+    VOID ShiftRight(SIZE_T shift)
     {
-        CALC_TYPE c;
-        CALC_TYPE carry = 0;
-        for ( INT32 i = Limbs - 1; i >= 0; i-- )
+        if ( shift > 0 )
         {
-            c = (CALC_TYPE)(m_Limbs[i] & 1) << (BaseBits - 1);
-            m_Limbs[i] = (BASE_TYPE)((m_Limbs[i] >> 1) | carry);
-            carry = c;
+            if ( shift >= BaseBits )
+            {
+                SIZE_T limbs = shift / BaseBits;
+                for ( INT32 i = 0; i < Limbs - limbs; i++ )
+                {
+                    m_Limbs[i] = m_Limbs[i + limbs];
+                }
+                for ( INT32 i = Limbs - limbs; i < Limbs; i++ )
+                {
+                    m_Limbs[i] = 0;
+                }
+                shift %= BaseBits;
+            }
+            m_Limbs[0] >>= shift;
+            for ( INT32 i = 1; i < Limbs; i++ )
+            {
+                m_Limbs[i - 1] |= m_Limbs[i] << (BaseBits - shift);
+                m_Limbs[i] >>= shift;
+            }
         }
     }
-#endif
 
     INT32 GetBit(INT32 bit) const
     {
@@ -261,11 +277,11 @@ public:
             switch ( remain )
             {
                 case 3:
-                    out[remain - 3] = (UINT8)(m_Limbs[i] >> 16);
+                    out[remain - 3] = (UINT8)(m_Limbs[j] >> 16);
                 case 2:
-                    out[remain - 2] = (UINT8)(m_Limbs[i] >>  8);
+                    out[remain - 2] = (UINT8)(m_Limbs[j] >>  8);
                 case 1:
-                    out[remain - 1] = (UINT8)(m_Limbs[i]      );
+                    out[remain - 1] = (UINT8)(m_Limbs[j]      );
                     break;
             }
         }
@@ -304,10 +320,6 @@ public:
             m_Limbs[i] = n.m_Limbs[i];
         }
     }
-
-    static CFeBigInt Zero;      // 0
-    static CFeBigInt One;       // 1
-    static CFeBigInt Two;       // 2
 
 #if 0
     VOID ToHexText(CHAR8 * buf) const;
@@ -348,7 +360,7 @@ protected:
         {
             c = (CALC_TYPE)out[i] - ((i < Limbs) ? (CALC_TYPE)a.m_Limbs[i] : 0) - c;
             out[i] = (BASE_TYPE)c;
-            ShiftRightBorrow(c);
+            ShiftRightCarry(c);
         }
     }
 
@@ -470,7 +482,7 @@ protected:
                 c2 = (CALC_TYPE)buf[i] - (CALC_TYPE)buf2[i] - c2;
                 buf[i] = (BASE_TYPE)c2;
                 ShiftRightLimb(c1);
-                ShiftRightBorrow(c2);
+                ShiftRightCarry(c2);
             }
             if ( msi_rest < FoldSize - 1 )
             {
@@ -485,7 +497,7 @@ protected:
             {
                 c = (CALC_TYPE)buf[i] - (CALC_TYPE)((i < Limbs) ? a.m_Limbs[i] : 0) - c;
                 buf[i] = (BASE_TYPE)c;
-                ShiftRightBorrow(c);
+                ShiftRightCarry(c);
             }
         }
         secure_zero(buf2, sizeof(buf2));
@@ -516,12 +528,12 @@ protected:
         for ( INT32 i = 0; i < Limbs; i++ )
         {
             d = (CALC_TYPE)a[i] - (CALC_TYPE)b.m_Limbs[i] - d;
-            ShiftRightBorrow(d);
+            ShiftRightCarry(d);
         }
         for ( INT32 i = Limbs; i < FoldSize; i++ )
         {
             d = (CALC_TYPE)a[i] - d;
-            ShiftRightBorrow(d);
+            ShiftRightCarry(d);
         }
         return (INT32)(d ^ 1); /* (d != 0) ? 1 : 0 */
     }
@@ -533,10 +545,6 @@ protected:
 
     BASE_TYPE m_Limbs[Limbs];  // fixed precision version
 };
-
-template<SIZE_T BITS> CFeBigInt<BITS> CFeBigInt<BITS>::Zero(0u);      // 0
-template<SIZE_T BITS> CFeBigInt<BITS> CFeBigInt<BITS>::One(1u);       // 1
-template<SIZE_T BITS> CFeBigInt<BITS> CFeBigInt<BITS>::Two(2u);       // 2
 
 #endif // _FEBIGINT_H_
 

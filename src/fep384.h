@@ -21,7 +21,7 @@ public:
     CFeP384Base(const CFeBigInt384 & n) : CFeBigInt384(n) { }
 
 protected:
-    typedef BASE_TYPE FOLD_BUF2[BI384_LIMBS + 1];
+    typedef BASE_TYPE FOLD_BUF2[Limbs + 1];
 
     static VOID Add(FOLD_BUF2 & out, const CFeP384Base & a, const CFeP384Base & b);
     static VOID Sub(FOLD_BUF2 & out, const CFeP384Base & a, const CFeP384Base & b);
