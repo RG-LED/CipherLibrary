@@ -14,6 +14,7 @@
 #include "hmac.h"
 #include "Sha256.h"
 #include "Sha384.h"
+#include "Sha512.h"
 
 /* ========================================================================== */
 /**
@@ -28,18 +29,32 @@ struct EcdsaTraits;
 template<>
 struct EcdsaTraits<EcCurve::P256> {
     using CHmacHash = CHmac<CSha256>;
+    static constexpr SIZE_T HASH_SIZE = 32;
+    static constexpr SIZE_T QLEN = 256;
 };
 
 // ---- P384 ----
 template<>
 struct EcdsaTraits<EcCurve::P384> {
     using CHmacHash = CHmac<CSha384>;
+    static constexpr SIZE_T HASH_SIZE = 48;
+    static constexpr SIZE_T QLEN = 384;
+};
+
+// ---- P521 ----
+template<>
+struct EcdsaTraits<EcCurve::P521> {
+    using CHmacHash = CHmac<CSha512>;
+    static constexpr SIZE_T HASH_SIZE = 64;
+    static constexpr SIZE_T QLEN = 521;
 };
 
 // ---- SECP256K1 ----
 template<>
 struct EcdsaTraits<EcCurve::SECP256K1> {
     using CHmacHash = CHmac<CSha256>;
+    static constexpr SIZE_T HASH_SIZE = 32;
+    static constexpr SIZE_T QLEN = 256;
 };
 
 /* ========================================================================== */
@@ -52,16 +67,19 @@ template<EcCurve C>
 class CEcdsa : public CEcBase<C>
 {
 public:
-    using CHmacHash = typename EcdsaTraits<C>::CHmacHash;
-
     using CEcBase<C>::SCALAR_SIZE;
     using CEcBase<C>::CField;
     using CEcBase<C>::CScalar;
     using CEcBase<C>::CPrivateKey;
     using CEcBase<C>::CPublicKey;
+    using CHmacHash = typename EcdsaTraits<C>::CHmacHash;
+
+    static constexpr SIZE_T HASH_SIZE = EcdsaTraits<C>::HASH_SIZE;
+    static constexpr SIZE_T QLEN = EcdsaTraits<C>::QLEN;
+    static constexpr SIZE_T SHIFT = SCALAR_SIZE * 8 - QLEN;
 
     typedef UINT8 Signature[SCALAR_SIZE * 2];
-    typedef UINT8 Digest[SCALAR_SIZE];
+    typedef UINT8 Digest[HASH_SIZE];
 
     // key generation
     static BOOL GenerateKeyPair(CPrivateKey & priv, CPublicKey & pub, const UINT8 * seed)
@@ -94,15 +112,18 @@ public:
     // sign
     static BOOL SignDigest(const CPrivateKey & priv, const Digest digest, Signature sig, const UINT8 * kb = NULL)
     {
-        CScalar e;
-        e.fromBytesBE(digest);  // read first 32 bytes
-
         CScalar k;
-        if ( !GenerateNonceRFC6979(priv, e, k) )
+        if ( kb != NULL )
+        {
+            k.fromBytesBE(kb, SCALAR_SIZE);
+        }
+        else if ( !GenerateNonceRFC6979(priv, digest, k) )
         {
             return FALSE;
         }
-        if ( kb != NULL ) k.fromBytesBE(kb);
+
+        CScalar e;
+        e.fromBytesBE(digest, HASH_SIZE);  // read first 32 bytes
 
         CEcPoint<C> G, R;
         G.SetGenerator();
@@ -159,7 +180,7 @@ public:
 
         // e
         CScalar e;
-        e.fromBytesBE(digest);  // read first 32 bytes
+        e.fromBytesBE(digest, HASH_SIZE);  // read first 32 bytes
 
         // w = s^-1
         CScalar w;
@@ -198,15 +219,23 @@ public:
     }
 
 private:
-    static BOOL GenerateNonceRFC6979(const CPrivateKey & priv, const CScalar & e, CScalar & k)
+    static BOOL GenerateNonceRFC6979(const CPrivateKey & priv, const Digest digest, CScalar & k)
     {
         CHmacHash hmac;
 
-        UINT8 K[SCALAR_SIZE] = {0};
-        UINT8 V[SCALAR_SIZE];
+        UINT8 K[HASH_SIZE] = {0};
+        UINT8 V[HASH_SIZE];
         memset(V, 0x01, sizeof(V));
 
         UINT8 seed[SCALAR_SIZE * 2];
+
+        CScalar e;
+        e.fromBytesBE(digest, HASH_SIZE);  // read first 32 bytes
+
+        if ( e >= CScalar::N )
+        {
+            CScalar::Sub(e, e, CScalar::N);
+        }
 
         priv.d.toBytesBE(seed);
         e.toBytesBE(seed + SCALAR_SIZE);
@@ -237,19 +266,37 @@ private:
         hmac.Update(V, sizeof(V));
         hmac.Finish(V);
 
-        while ( TRUE )
+        BOOL ok = FALSE;
+        UINT8 T[SCALAR_SIZE];
+
+        for ( ; ; )
         {
-            // V = HMAC(K, V)
-            hmac.Initialize(K, sizeof(K));
-            hmac.Update(V, sizeof(V));
-            hmac.Finish(V);
+            SIZE_T offset = 0;
 
-            k.fromBytesBE(V);
-            k.ReduceModN();
-
-            if ( !k.IsZero() )
+            while ( offset < SCALAR_SIZE )
             {
-                return TRUE;
+                hmac.Initialize(K, sizeof(K));
+                hmac.Update(V, sizeof(V));
+                hmac.Finish(V);
+
+                SIZE_T len = SCALAR_SIZE - offset;
+                if ( len > HASH_SIZE )
+                {
+                    len = HASH_SIZE;
+                }
+
+                memcpy(T + offset, V, len);
+                offset += len;
+            }
+
+            k.fromBytesBE(T, SCALAR_SIZE);
+            k.ShiftRight(SCALAR_SIZE * 8 - QLEN);
+
+            // 1 <= k < N
+            if ( !k.IsZero() && k < CScalar::N )
+            {
+                ok = TRUE;
+                break;
             }
 
             // retry
@@ -265,7 +312,10 @@ private:
 
         secure_zero(K, sizeof(K));
         secure_zero(V, sizeof(V));
+        secure_zero(T, sizeof(T));
         secure_zero(seed, sizeof(seed));
+
+        return ok;
     }
 };
 
