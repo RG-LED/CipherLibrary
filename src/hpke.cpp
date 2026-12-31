@@ -422,7 +422,7 @@ BOOL HpkeKemBase<HpkeKemType::P521, HpkeKdfType::Sha512>::DeriveKeyPair(
             break;
         }
 
-        cand[0] ^= 0x01;
+        cand[0] &= 0x01;
 
         if ( CEcdh<P521>::PrivateKeyToPublicKey(pk, cand) )
         {
@@ -490,6 +490,7 @@ BOOL HpkeKemBase<HpkeKemType::P521, HpkeKdfType::Sha512>::Decap(
 
     if ( !CEcdh<P521>::PrivateKeyToPublicKey(pkr, skr) )
     {
+        secure_zero(dh, sizeof(dh));
         return FALSE;
     }
 
