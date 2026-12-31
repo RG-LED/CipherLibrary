@@ -388,6 +388,10 @@ public:
     CHpke(const CHpke &) = delete;
     CHpke &operator=(const CHpke &) = delete;
 
+    static BOOL DeriveKeyPair(UINT8 * sk, UINT8 * pk, const UINT8 * ikm, SIZE_T ikmlen)
+    {
+        return Kem::DeriveKeyPair(sk, pk, ikm, ikmlen);
+    }
     BOOL SetupSender(
         HpkeMode mode,
         UINT8 enc[NE],
