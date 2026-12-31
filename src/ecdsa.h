@@ -178,6 +178,11 @@ public:
             return FALSE;
         }
 
+        if ( !CEcPoint<C>::IsOnCurve(pub.x, pub.y) )
+        {
+            return FALSE;
+        }
+
         // e
         CScalar e;
         e.fromBytesBE(digest, HASH_SIZE);  // read first 32 bytes

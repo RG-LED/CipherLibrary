@@ -268,11 +268,14 @@ public:
 
     static BOOL IsOnCurve(const CField & x, const CField & y)
     {
-        // 2. left hand side calculation: y^2 (mod p)
+        if ( x >= CField::P || y >= CField::P )
+        {
+            return FALSE;
+        }
+
         CField lhs;
         CField::Mul(lhs, y, y); // lhs = y * y
 
-        // 3. right hand side calculation: x^3 + ax + b (mod p)
         CField x2, x3, ax, rhs;
         CField::Mul(x2, x, x);       // x^2
         CField::Mul(x3, x2, x);      // x^3
@@ -280,7 +283,6 @@ public:
         CField::Add(rhs, x3, ax);    // rhs = x^3 + ax
         CField::Add(rhs, rhs, CField::B); // rhs = x^3 + ax + b
 
-        // 4. compare both side
         return (lhs == rhs);
     }
 

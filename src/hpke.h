@@ -385,6 +385,9 @@ public:
     CHpke() { Clear(); }
     ~CHpke() { Clear(); }
 
+    CHpke(const CHpke &) = delete;
+    CHpke &operator=(const CHpke &) = delete;
+
     BOOL SetupSender(
         HpkeMode mode,
         UINT8 enc[NE],
