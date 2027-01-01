@@ -86,6 +86,7 @@ If you found any bug or have any comment or request, please let me know.
 
 ### Cryptographic Primitives
 - GHASH: Polynomial-based authentication function used in GCM.
+- Ristretto255: Prime-order group abstraction over Edwards25519.
 
 ### Encoding and Decoding
 - ASN.1 encoder/decoder: Encoding and decoding of ASN.1 data structures.
@@ -93,6 +94,3 @@ If you found any bug or have any comment or request, please let me know.
 
 ### Security Protocols
 - TLS 1.3: Transport Layer Security protocol version 1.3.
-
-### Primitives
-- Ristretto255: Prime-order group abstraction over Edwards25519.
