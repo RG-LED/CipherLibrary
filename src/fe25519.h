@@ -18,7 +18,7 @@ class CFe25519 : public CFeBigInt256
 public:
     CFe25519() { }
     CFe25519(UINT32 n) : CFeBigInt256(n) { }
-    CFe25519(const UINT8 s[32]) : CFeBigInt256(s) { }
+    CFe25519(const UINT8 s[IntBytes]) : CFeBigInt256(s) { }
     CFe25519(CFeBigInt256 & n) : CFeBigInt256(n) { }
 
     // basic operation (mod p)

@@ -297,14 +297,11 @@ INT32 CFeBigInt2048::Compare(const CFeBigInt2048 & a, const CFeBigInt2048 & b)
 
     for ( INT32 i = 0; i < BI2048_LIMBS; i++ )
     {
-        if ( a.m_Limbs[i] > b.m_Limbs[i] )
-        {
-            ret = 1;
-        }
-        else if ( a.m_Limbs[i] < b.m_Limbs[i] )
-        {
-            ret = -1;
-        }
+        BOOL gt = (a.m_Limbs[i] > b.m_Limbs[i]);
+        BOOL lt = (a.m_Limbs[i] < b.m_Limbs[i]);
+        INT32 ret2 = (INT32)gt - (INT32)lt;
+        INT32 mask = (INT32)NON_ZERO_MASK32(ret2);
+        ret ^= mask & (ret ^ ret2);
     }
     return ret;
 }

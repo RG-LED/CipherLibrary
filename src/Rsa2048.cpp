@@ -11,8 +11,6 @@
 #include "sha256.h"
 #include "secure.h"
 
-
-
 BOOL CRsaKey2048Pub::LoadBytes(const UINT8 * p, SIZE_T len, UINT32 exp)
 {
     N.fromBytesBE(p, len);

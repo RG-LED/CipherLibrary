@@ -22,6 +22,8 @@ struct Point448
     CFe448 z;
     CFe448 t;
 
+    Point448() { }
+    Point448(const UINT32 c[4]) : x(c[0]), y(c[1]), z(c[2]), t(c[3]) { }
     VOID cswap(Point448 & other, UINT32 mask);
     VOID cmux(const Point448 & other, UINT32 mask);
 };
@@ -43,19 +45,10 @@ VOID Point448::cmux(const Point448 & other, UINT32 mask)
 }
 
 #define NON_ZERO_MASK   NON_ZERO_MASK32
-#define IDENTITY    (*(Point448 *)&_IDENTITY)
 
-static const struct {
-    CFeBigInt512::BASE_TYPE x[CFeBigInt512::Limbs];
-    CFeBigInt512::BASE_TYPE y[CFeBigInt512::Limbs];
-    CFeBigInt512::BASE_TYPE z[CFeBigInt512::Limbs];
-    CFeBigInt512::BASE_TYPE t[CFeBigInt512::Limbs];
-} _IDENTITY = {
-    { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, },
-    { 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, },
-    { 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, },
-    { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, }
-};
+static const UINT32 _Identity[4] = { 0, 1, 1, 0 };
+
+static const Point448 Identity(_Identity);
 
 // --- Ed448 Fixed-base Comb Table (ROM: ~342 bytes) ---
 // G
@@ -230,7 +223,7 @@ static VOID dblE(Point448 & out, const Point448 & p)
 // scalar multiply (constant-time ladder-ish double-and-add)
 static Point448 scalarmult(CScalarL512 & k, Point448 & p)
 {
-    Point448 R0 = IDENTITY;
+    Point448 R0 = Identity;
     Point448 R1 = p;
     UINT32 prev_mask = 0;
 
@@ -256,8 +249,8 @@ static Point448 scalarmult(CScalarL512 & k, Point448 & p)
 
 static Point448 scalarmult_base_comb(CScalarL512 & k)
 {
-    Point448 res = IDENTITY; // (0, 1, 1, 0)
-    Point448 id = IDENTITY;
+    Point448 res = Identity; // (0, 1, 1, 0)
+    Point448 id = Identity;
     Point448 table_p;
 
     for( INT32 i = 223; i >= 0; i-- )
