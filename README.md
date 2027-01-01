@@ -94,3 +94,5 @@ If you found any bug or have any comment or request, please let me know.
 ### Security Protocols
 - TLS 1.3: Transport Layer Security protocol version 1.3.
 
+### Primitives
+- Ristretto255: Prime-order group abstraction over Edwards25519.
